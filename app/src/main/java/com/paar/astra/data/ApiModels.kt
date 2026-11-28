@@ -1,0 +1,170 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
+package com.paar.astra.data
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Shared JSON settings: tolerant of extra/missing fields and numbers-as-strings from the VPS. */
+val AstraJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    encodeDefaults = true
+    isLenient = true
+    coerceInputValues = true
+}
+
+// ---- Pairing -------------------------------------------------------------------------------
+
+@Serializable
+data class PairStartRequest(val name: String, val kind: String = "android")
+
+@Serializable
+data class PairStartResponse(val pairingId: String, val expiresAt: JsonElement? = null)
+
+@Serializable
+data class PairFinishRequest(val pairingId: String, val code: String)
+
+@Serializable
+data class PairFinishResponse(val deviceId: String, val token: String, val name: String? = null)
+
+// ---- Device protocol -----------------------------------------------------------------------
+
+@Serializable
+data class ToolSpec(val name: String, val description: String, val inputSchema: JsonObject)
+
+@Serializable
+data class DeviceContext(
+    val inCar: Boolean,
+    val foreground: Boolean,
+    val battery: Int,
+    val charging: Boolean,
+    val appVersion: String,
+)
+
+@Serializable
+data class HeartbeatRequest(val tools: List<ToolSpec>, val context: DeviceContext)
+
+@Serializable
+data class ClaimRequest(val waitSeconds: Int = 25)
+
+@Serializable
+data class ClaimResponse(val task: Task? = null, val blocked: String? = null)
+
+@Serializable
+data class Task(
+    val id: String,
+    val kind: String = "",
+    @SerialName("lease_id") @JsonNames("leaseId") val leaseId: String,
+    val payload: JsonObject? = null,
+)
+
+@Serializable
+data class LeaseRequest(val leaseId: String)
+
+@Serializable
+data class CompleteRequest(
+    val leaseId: String,
+    val status: String,
+    val message: String,
+    val data: JsonElement? = null,
+)
+
+@Serializable
+data class DeviceInfo(
+    val id: String? = null,
+    val name: String? = null,
+    val kind: String? = null,
+    val online: Boolean? = null,
+)
+
+@Serializable
+data class DeviceResponse(val device: DeviceInfo? = null, val tasks: List<JsonObject> = emptyList())
+
+// ---- Assistant -----------------------------------------------------------------------------
+
+@Serializable
+data class RunContext(val source: String, val inCar: Boolean, val locale: String)
+
+@Serializable
+data class RunRequest(val text: String, val context: RunContext)
+
+@Serializable
+data class RunCreated(val runId: String)
+
+@Serializable
+data class RunStatus(val status: String, val reply: String? = null, val error: String? = null)
+
+@Serializable
+data class ChatMessage(val role: String, val text: String, val at: String? = null)
+
+@Serializable
+data class ChatHistory(val messages: List<ChatMessage> = emptyList())
+
+@Serializable
+data class SpeechRequest(val text: String)
+
+@Serializable
+data class InboxItem(
+    val id: String,
+    val title: String? = null,
+    val text: String = "",
+    val at: String? = null,
+    val kind: String = "notification",
+)
+
+@Serializable
+data class InboxResponse(val items: List<InboxItem> = emptyList(), val cursor: String? = null)
+
+// ---- Owner controls ------------------------------------------------------------------------
+
+@Serializable
+data class Autonomy(val mode: String = "standard", val stopped: Boolean = false)
+
+@Serializable
+data class StopRequest(val stopped: Boolean)
+
+@Serializable
+data class Integration(
+    val provider: String = "",
+    val account: String? = null,
+    val status: String = "",
+)
+
+@Serializable
+data class DeviceSummary(
+    val id: String? = null,
+    val kind: String = "",
+    val name: String = "",
+    val online: Boolean = false,
+    val context: JsonObject? = null,
+)
+
+@Serializable
+data class ActivityItem(
+    val id: String = "",
+    val at: String? = null,
+    val source: String? = null,
+    val device: JsonElement? = null,
+    val title: String = "",
+    val status: String? = null,
+    val detail: String? = null,
+) {
+    /** `device` may be a name string or a device object; show something readable either way. */
+    val deviceLabel: String?
+        get() = when (val d = device) {
+            null -> null
+            is JsonPrimitive -> d.content
+            is JsonObject -> (d["name"] as? JsonPrimitive)?.content
+            else -> null
+        }
+}
+
+@Serializable
+data class ActivityHistory(val items: List<ActivityItem> = emptyList())
