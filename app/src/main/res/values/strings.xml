@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Astra</string>
+    <string name="astra_name">Astra</string>
+    <string name="owner_self">You</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Connect to Astra</string>
+    <string name="setup_intro">Pair this phone with Astra on your server. A 6-digit code will be sent to your WhatsApp.</string>
+    <string name="setup_server">Server address</string>
+    <string name="setup_device_name">Device name</string>
+    <string name="setup_send_code">Send code to WhatsApp</string>
+    <string name="setup_code">6-digit code</string>
+    <string name="setup_code_sent">I sent a code to your WhatsApp. Enter it here.</string>
+    <string name="setup_pair">Pair</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_repair_banner">This phone\'s access was revoked. Pair again so we can keep talking.</string>
+    <string name="err_url_https">Enter a valid https:// address.</string>
+    <string name="err_name_required">Enter a device name.</string>
+    <string name="err_code_format">The code is 6 digits.</string>
+    <string name="err_pair_wrong_code">Wrong code. Check WhatsApp and try again.</string>
+    <string name="err_pair_expired">The code expired. Send a new one.</string>
+    <string name="err_pair_too_many">Too many attempts. Wait a bit, then send a new code.</string>
+    <string name="err_pair_unavailable">Pairing isn\'t available on this server yet (VPS update pending).</string>
+
+    <!-- Errors -->
+    <string name="err_not_available">This isn\'t available on the server yet (VPS update pending).</string>
+    <string name="err_unauthorized">This phone is no longer paired. Pair it again in Settings.</string>
+    <string name="err_network">Can\'t reach the server. Check the connection.</string>
+    <string name="err_http">Server error (%1$d). %2$s</string>
+    <string name="err_bad_response">The server sent a response I couldn\'t read.</string>
+
+    <!-- Chat -->
+    <string name="chat_hint">Message Astra</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_hold_to_talk">Hold to talk</string>
+    <string name="chat_listening">Listening…</string>
+    <string name="chat_thinking">Astra is thinking…</string>
+    <string name="chat_stop">Stop</string>
+    <string name="chat_stop_speaking">Stop speaking</string>
+    <string name="chat_empty">Hi, I\'m Astra. How can I help?</string>
+    <string name="chat_history_unavailable">Chat history isn\'t available on the server yet.</string>
+    <string name="chat_mic_denied">Voice needs microphone permission.</string>
+    <string name="chat_voice_unavailable">Speech recognition isn\'t available on this phone.</string>
+    <string name="chat_voice_error">I didn\'t catch that. Try again.</string>
+    <string name="banner_stopped">Astra is stopped (emergency stop). She won\'t run phone actions until you resume her in Settings.</string>
+    <string name="banner_in_car">In the car: short, voice-first answers.</string>
+
+    <string name="reply_empty">(no answer)</string>
+    <string name="reply_failed">I couldn\'t complete that. %1$s</string>
+    <string name="reply_cancelled">Stopped.</string>
+    <string name="reply_timeout">This is taking too long, so I stopped waiting.</string>
+    <string name="reply_offline">I can\'t reach the server right now.</string>
+
+    <!-- Notifications -->
+    <string name="channel_status">Connection status</string>
+    <string name="channel_messages">Messages from Astra</string>
+    <string name="channel_actions">Actions to tap</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="status_title">Astra</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_online">Connected. Astra can use this phone.</string>
+    <string name="status_offline">Offline, retrying…</string>
+    <string name="status_stopped">Astra is stopped (emergency stop)</string>
+    <string name="status_running_tool">Running %1$s…</string>
+    <string name="repair_title">Pair Astra again</string>
+    <string name="repair_body">This phone\'s access was revoked. Tap to pair again.</string>
+    <string name="tap_to_open_title">Astra wants to open this</string>
+    <string name="action_reply">Reply</string>
+    <string name="action_mark_read">Mark as read</string>
+    <string name="reply_hint">Reply to Astra</string>
+
+    <!-- Android Auto media -->
+    <string name="car_talk_to_astra">Talk to Astra</string>
+    <string name="car_briefing_title">Ask Astra for an update</string>
+    <string name="car_briefing_subtitle">A short spoken update</string>
+    <string name="car_recent_reply">Recent reply</string>
+    <string name="car_reply_missing">That reply is no longer available.</string>
+    <string name="car_ask_title">Ask Astra: %1$s</string>
+    <string name="briefing_prompt">Give me a short spoken update: anything new or important for me right now?</string>
+
+    <!-- Settings -->
+    <string name="settings_status">Status</string>
+    <string name="settings_online">Online</string>
+    <string name="settings_offline">Offline</string>
+    <string name="settings_last_sync">Last sync: %1$s</string>
+    <string name="settings_never">never</string>
+    <string name="settings_endpoint_missing">Some device features aren\'t on the server yet (VPS update pending).</string>
+    <string name="settings_service">Let Astra use this phone</string>
+    <string name="settings_service_desc">Keeps a connection so Astra can control media, navigation and apps.</string>
+    <string name="settings_in_car">Connected to Android Auto</string>
+    <string name="settings_autonomy">Autonomy</string>
+    <string name="settings_mode">Mode: %1$s</string>
+    <string name="mode_standard">Standard</string>
+    <string name="mode_full">Full</string>
+    <string name="emergency_stop">EMERGENCY STOP</string>
+    <string name="emergency_stop_desc">Stops everything Astra is doing, on every device.</string>
+    <string name="resume_astra">Resume Astra</string>
+    <string name="astra_is_stopped">Astra is stopped.</string>
+    <string name="settings_access">Phone access</string>
+    <string name="access_notifications_listener">Notification access</string>
+    <string name="access_notifications_listener_desc">Needed for media control (Spotify and others) and, if you opt in, reading notifications.</string>
+    <string name="access_overlay">Display over other apps</string>
+    <string name="access_overlay_desc">Lets Astra open navigation and apps directly. Without it she asks you to tap a notification.</string>
+    <string name="access_post_notifications">Notifications</string>
+    <string name="access_post_notifications_desc">Needed for Astra\'s messages and Android Auto.</string>
+    <string name="access_mic">Microphone</string>
+    <string name="access_mic_desc">For push-to-talk.</string>
+    <string name="access_battery">Battery optimization</string>
+    <string name="access_battery_desc">Exclude Astra so the connection stays up in the background.</string>
+    <string name="access_granted">Granted</string>
+    <string name="access_grant">Grant</string>
+    <string name="settings_toggles">Preferences</string>
+    <string name="toggle_boot">Start on boot</string>
+    <string name="toggle_boot_desc">Connect automatically after the phone restarts.</string>
+    <string name="toggle_notifications">Let Astra read notifications</string>
+    <string name="toggle_notifications_desc">Off by default. When on, Astra can read recent notifications from other apps (never her own).</string>
+    <string name="toggle_spoken">Spoken replies</string>
+    <string name="toggle_spoken_desc">Astra reads her replies aloud in her voice.</string>
+    <string name="settings_accounts">Connected accounts</string>
+    <string name="accounts_pc_note">To connect a new account, use the Astra app on your PC.</string>
+    <string name="accounts_empty">No connected accounts.</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_reauth">Needs sign-in again</string>
+    <string name="status_error">Error</string>
+    <string name="settings_devices">Devices</string>
+    <string name="devices_empty">No devices.</string>
+    <string name="device_online">online</string>
+    <string name="device_offline">offline</string>
+    <string name="this_device">(this phone)</string>
+    <string name="settings_history">What Astra did</string>
+    <string name="history_empty">Nothing yet.</string>
+    <string name="settings_pairing">Pairing</string>
+    <string name="pairing_server">Server: %1$s</string>
+    <string name="pairing_device">Device: %1$s</string>
+    <string name="repair">Pair again</string>
+    <string name="unpair">Unpair</string>
+    <string name="unpair_confirm">Unpair this phone? Astra won\'t be able to use it until you pair again.</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Unpair</string>
+    <string name="refresh">Refresh</string>
+    <string name="loading">Loading…</string>
+    <string name="settings_version">Version %1$s</string>
+</resources>

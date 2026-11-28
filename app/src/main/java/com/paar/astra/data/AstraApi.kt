@@ -1,0 +1,229 @@
+package com.paar.astra.data
+
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+
+/**
+ * Client for the Astra VPS queue API. Never logs requests, headers or tokens.
+ *
+ * @param tokenProvider returns the device token (null before pairing).
+ * @param onUnauthorized called when an authenticated call gets 401/403 (token revoked).
+ */
+class AstraApi(
+    private val baseUrl: HttpUrl,
+    private val tokenProvider: () -> String?,
+    private val onUnauthorized: () -> Unit = {},
+    private val client: OkHttpClient = defaultClient,
+) {
+    // ---- Pairing (public) ----
+
+    suspend fun pairStart(name: String): ApiResult<PairStartResponse> =
+        post("api/pair/start", PairStartRequest(name, "android"), PairStartRequest.serializer(), PairStartResponse.serializer(), auth = false)
+
+    suspend fun pairFinish(pairingId: String, code: String): ApiResult<PairFinishResponse> =
+        post("api/pair/finish", PairFinishRequest(pairingId, code), PairFinishRequest.serializer(), PairFinishResponse.serializer(), auth = false)
+
+    // ---- Device protocol ----
+
+    suspend fun heartbeat(body: HeartbeatRequest): ApiResult<Unit> =
+        post("api/device/heartbeat", body, HeartbeatRequest.serializer(), null)
+
+    suspend fun claim(waitSeconds: Int = 25): ApiResult<ClaimResponse> =
+        post("api/device/claim", ClaimRequest(waitSeconds), ClaimRequest.serializer(), ClaimResponse.serializer())
+
+    suspend fun startTask(taskId: String, leaseId: String): ApiResult<Unit> =
+        post(listOf("api", "tasks", taskId, "start"), LeaseRequest(leaseId), LeaseRequest.serializer(), null)
+
+    suspend fun renewTask(taskId: String, leaseId: String): ApiResult<Unit> =
+        post(listOf("api", "tasks", taskId, "renew"), LeaseRequest(leaseId), LeaseRequest.serializer(), null)
+
+    suspend fun completeTask(taskId: String, body: CompleteRequest): ApiResult<Unit> =
+        post(listOf("api", "tasks", taskId, "complete"), body, CompleteRequest.serializer(), null)
+
+    suspend fun device(): ApiResult<DeviceResponse> = get(url("api/device"), DeviceResponse.serializer())
+
+    // ---- Assistant ----
+
+    suspend fun createRun(text: String, context: RunContext): ApiResult<RunCreated> =
+        post("api/assistant/runs", RunRequest(text, context), RunRequest.serializer(), RunCreated.serializer())
+
+    suspend fun getRun(runId: String): ApiResult<RunStatus> =
+        get(url(listOf("api", "assistant", "runs", runId)), RunStatus.serializer())
+
+    suspend fun stopRun(runId: String): ApiResult<Unit> =
+        post(listOf("api", "assistant", "runs", runId, "stop"), JsonObject(emptyMap()), JsonObject.serializer(), null)
+
+    suspend fun chatHistory(limit: Int = 50): ApiResult<ChatHistory> =
+        get(url("api/assistant/history").newBuilder().addQueryParameter("limit", limit.toString()).build(), ChatHistory.serializer())
+
+    /** Astra's voice as MP3 bytes. 501/404 = not configured: the caller falls back to on-device TTS. */
+    suspend fun speech(text: String): ApiResult<ByteArray> {
+        val body = AstraJson.encodeToString(SpeechRequest.serializer(), SpeechRequest(text))
+        val request = request(url("api/assistant/speech"), auth = true)
+            .header("Accept", "audio/mpeg")
+            .post(body.toRequestBody(JSON))
+            .build()
+        return execute(request, auth = true) { response -> response.body?.bytes() ?: ByteArray(0) }
+    }
+
+    suspend fun inbox(after: String?): ApiResult<InboxResponse> {
+        val builder = url("api/device/inbox").newBuilder()
+        if (!after.isNullOrEmpty()) builder.addQueryParameter("after", after)
+        return get(builder.build(), InboxResponse.serializer())
+    }
+
+    // ---- Owner controls ----
+
+    suspend fun autonomy(): ApiResult<Autonomy> = get(url("api/autonomy"), Autonomy.serializer())
+
+    suspend fun setStopped(stopped: Boolean): ApiResult<Unit> =
+        post<StopRequest, Unit>("api/autonomy/stop", StopRequest(stopped), StopRequest.serializer(), null)
+
+    suspend fun integrations(): ApiResult<List<Integration>> =
+        getList(url("api/integrations"), Integration.serializer(), listOf("integrations", "accounts", "items"))
+
+    suspend fun devices(): ApiResult<List<DeviceSummary>> =
+        getList(url("api/devices"), DeviceSummary.serializer(), listOf("devices", "items"))
+
+    suspend fun activity(limit: Int = 100): ApiResult<ActivityHistory> =
+        get(url("api/history").newBuilder().addQueryParameter("limit", limit.toString()).build(), ActivityHistory.serializer())
+
+    // ---- Plumbing ----
+
+    private fun url(path: String): HttpUrl = baseUrl.newBuilder().addPathSegments(path).build()
+
+    /** Path segments are individually encoded, so server-supplied ids cannot change the route. */
+    private fun url(segments: List<String>): HttpUrl {
+        val builder = baseUrl.newBuilder()
+        segments.forEach { builder.addPathSegment(it) }
+        return builder.build()
+    }
+
+    private fun request(url: HttpUrl, auth: Boolean): Request.Builder {
+        val builder = Request.Builder().url(url).header("Accept", "application/json")
+        if (auth) {
+            tokenProvider()?.let { builder.header("Authorization", "Bearer $it") }
+        }
+        return builder
+    }
+
+    private suspend fun <B, T> post(
+        path: String,
+        body: B,
+        bodySerializer: KSerializer<B>,
+        responseSerializer: KSerializer<T>?,
+        auth: Boolean = true,
+    ): ApiResult<T> = post(path.split('/'), body, bodySerializer, responseSerializer, auth)
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <B, T> post(
+        segments: List<String>,
+        body: B,
+        bodySerializer: KSerializer<B>,
+        responseSerializer: KSerializer<T>?,
+        auth: Boolean = true,
+    ): ApiResult<T> {
+        val json = AstraJson.encodeToString(bodySerializer, body)
+        val request = request(url(segments), auth).post(json.toRequestBody(JSON)).build()
+        return execute(request, auth) { response ->
+            val text = response.body?.string().orEmpty()
+            if (responseSerializer == null) Unit as T else AstraJson.decodeFromString(responseSerializer, text)
+        }
+    }
+
+    private suspend fun <T> get(url: HttpUrl, serializer: KSerializer<T>): ApiResult<T> {
+        val request = request(url, auth = true).get().build()
+        return execute(request, auth = true) { AstraJson.decodeFromString(serializer, it.body?.string().orEmpty()) }
+    }
+
+    /** Accepts either a bare JSON array or an object wrapping the array under one of [keys]. */
+    private suspend fun <T> getList(url: HttpUrl, serializer: KSerializer<T>, keys: List<String>): ApiResult<List<T>> {
+        val request = request(url, auth = true).get().build()
+        return execute(request, auth = true) { response ->
+            val element: JsonElement = AstraJson.parseToJsonElement(response.body?.string().orEmpty())
+            val array = when (element) {
+                is JsonArray -> element
+                is JsonObject -> keys.firstNotNullOfOrNull { element[it] as? JsonArray }
+                    ?: element.values.firstOrNull { it is JsonArray } as? JsonArray
+                    ?: JsonArray(emptyList())
+                else -> JsonArray(emptyList())
+            }
+            AstraJson.decodeFromJsonElement(ListSerializer(serializer), array)
+        }
+    }
+
+    private suspend fun <T> execute(request: Request, auth: Boolean, read: (Response) -> T): ApiResult<T> {
+        val call = client.newCall(request)
+        val outcome: Result<Response> = suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resume(Result.failure(e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isActive) cont.resume(Result.success(response)) else response.close()
+                }
+            })
+        }
+        val response = outcome.getOrElse { return ApiResult.Failure(ApiResult.Kind.Network) }
+        return response.use { r ->
+            when {
+                r.isSuccessful -> try {
+                    ApiResult.Ok(read(r))
+                } catch (e: IOException) {
+                    ApiResult.Failure(ApiResult.Kind.Network)
+                } catch (e: IllegalArgumentException) {
+                    // kotlinx.serialization errors extend IllegalArgumentException.
+                    ApiResult.Failure(ApiResult.Kind.BadResponse, r.code)
+                }
+                auth && (r.code == 401 || r.code == 403) -> {
+                    onUnauthorized()
+                    ApiResult.Failure(ApiResult.Kind.Unauthorized, r.code)
+                }
+                r.code == 404 || r.code == 501 -> ApiResult.Failure(ApiResult.Kind.NotAvailable, r.code, errorDetail(r))
+                else -> ApiResult.Failure(ApiResult.Kind.Http, r.code, errorDetail(r))
+            }
+        }
+    }
+
+    /** Pulls a short `error`/`message` string out of an error body, if there is one. */
+    private fun errorDetail(response: Response): String? = try {
+        val text = response.peekBody(4096).string()
+        val obj = AstraJson.parseToJsonElement(text) as? JsonObject
+        val value = (obj?.get("error") ?: obj?.get("message")) as? JsonPrimitive
+        value?.content?.take(300)
+    } catch (e: Exception) {
+        null
+    }
+
+    companion object {
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+
+        /** Long-poll claims wait 25 s server-side, so the read timeout must exceed that. */
+        val defaultClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(45, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
+        }
+    }
+}

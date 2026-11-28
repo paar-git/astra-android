@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew. Astra speaks of herself in the feminine; the owner is addressed in the masculine. -->
+<resources>
+    <string name="app_name">אסטרה</string>
+    <string name="astra_name">אסטרה</string>
+    <string name="owner_self">אתה</string>
+    <string name="nav_chat">שיחה</string>
+    <string name="nav_settings">הגדרות</string>
+
+    <!-- Setup -->
+    <string name="setup_title">חיבור לאסטרה</string>
+    <string name="setup_intro">חבר את הטלפון הזה לאסטרה בשרת שלך. קוד בן 6 ספרות יישלח לוואטסאפ שלך.</string>
+    <string name="setup_server">כתובת השרת</string>
+    <string name="setup_device_name">שם המכשיר</string>
+    <string name="setup_send_code">שלח קוד לוואטסאפ</string>
+    <string name="setup_code">קוד בן 6 ספרות</string>
+    <string name="setup_code_sent">שלחתי לך קוד בוואטסאפ. הזן אותו כאן.</string>
+    <string name="setup_pair">חבר</string>
+    <string name="setup_back">חזרה</string>
+    <string name="setup_repair_banner">הגישה של הטלפון הזה בוטלה. חבר אותו מחדש כדי שנמשיך לדבר.</string>
+    <string name="err_url_https">הזן כתובת https:// תקינה.</string>
+    <string name="err_name_required">הזן שם למכשיר.</string>
+    <string name="err_code_format">הקוד הוא 6 ספרות.</string>
+    <string name="err_pair_wrong_code">קוד שגוי. בדוק בוואטסאפ ונסה שוב.</string>
+    <string name="err_pair_expired">תוקף הקוד פג. שלח קוד חדש.</string>
+    <string name="err_pair_too_many">יותר מדי ניסיונות. המתן מעט ושלח קוד חדש.</string>
+    <string name="err_pair_unavailable">החיבור עדיין לא זמין בשרת הזה (ממתין לעדכון השרת).</string>
+
+    <!-- Errors -->
+    <string name="err_not_available">זה עדיין לא זמין בשרת (ממתין לעדכון השרת).</string>
+    <string name="err_unauthorized">הטלפון הזה כבר לא מחובר. חבר אותו מחדש בהגדרות.</string>
+    <string name="err_network">אין חיבור לשרת. בדוק את החיבור.</string>
+    <string name="err_http">שגיאת שרת (%1$d). %2$s</string>
+    <string name="err_bad_response">השרת שלח תשובה שלא הצלחתי לקרוא.</string>
+
+    <!-- Chat -->
+    <string name="chat_hint">הודעה לאסטרה</string>
+    <string name="chat_send">שלח</string>
+    <string name="chat_hold_to_talk">לחץ והחזק כדי לדבר</string>
+    <string name="chat_listening">מקשיבה…</string>
+    <string name="chat_thinking">אסטרה חושבת…</string>
+    <string name="chat_stop">עצור</string>
+    <string name="chat_stop_speaking">השתק</string>
+    <string name="chat_empty">היי, אני אסטרה. איך אני יכולה לעזור לך?</string>
+    <string name="chat_history_unavailable">היסטוריית השיחה עדיין לא זמינה בשרת.</string>
+    <string name="chat_mic_denied">כדי לדבר צריך הרשאת מיקרופון.</string>
+    <string name="chat_voice_unavailable">זיהוי דיבור לא זמין בטלפון הזה.</string>
+    <string name="chat_voice_error">לא שמעתי טוב. נסה שוב.</string>
+    <string name="banner_stopped">אסטרה בעצירת חירום. היא לא תבצע פעולות בטלפון עד שתחדש אותה בהגדרות.</string>
+    <string name="banner_in_car">ברכב: תשובות קצרות וקוליות.</string>
+
+    <string name="reply_empty">(אין תשובה)</string>
+    <string name="reply_failed">לא הצלחתי להשלים את זה. %1$s</string>
+    <string name="reply_cancelled">עצרתי.</string>
+    <string name="reply_timeout">זה לוקח יותר מדי זמן, אז הפסקתי לחכות.</string>
+    <string name="reply_offline">אני לא מצליחה להגיע לשרת כרגע.</string>
+
+    <!-- Notifications -->
+    <string name="channel_status">מצב חיבור</string>
+    <string name="channel_messages">הודעות מאסטרה</string>
+    <string name="channel_actions">פעולות להקשה</string>
+    <string name="channel_alerts">התראות</string>
+    <string name="status_title">אסטרה</string>
+    <string name="status_connecting">מתחברת…</string>
+    <string name="status_online">מחוברת. אסטרה יכולה להשתמש בטלפון.</string>
+    <string name="status_offline">לא מחוברת, מנסה שוב…</string>
+    <string name="status_stopped">אסטרה עצורה (עצירת חירום)</string>
+    <string name="status_running_tool">מבצעת %1$s…</string>
+    <string name="repair_title">חבר את אסטרה מחדש</string>
+    <string name="repair_body">הגישה של הטלפון בוטלה. הקש כדי לחבר מחדש.</string>
+    <string name="tap_to_open_title">אסטרה רוצה לפתוח את זה</string>
+    <string name="action_reply">השב</string>
+    <string name="action_mark_read">סמן כנקרא</string>
+    <string name="reply_hint">תשובה לאסטרה</string>
+
+    <!-- Android Auto media -->
+    <string name="car_talk_to_astra">דבר עם אסטרה</string>
+    <string name="car_briefing_title">בקש מאסטרה עדכון</string>
+    <string name="car_briefing_subtitle">עדכון קולי קצר</string>
+    <string name="car_recent_reply">תשובה אחרונה</string>
+    <string name="car_reply_missing">התשובה הזו כבר לא זמינה.</string>
+    <string name="car_ask_title">שאל את אסטרה: %1$s</string>
+    <string name="briefing_prompt">תני לי עדכון קולי קצר: יש משהו חדש או חשוב בשבילי עכשיו?</string>
+
+    <!-- Settings -->
+    <string name="settings_status">מצב</string>
+    <string name="settings_online">מחוברת</string>
+    <string name="settings_offline">לא מחוברת</string>
+    <string name="settings_last_sync">סנכרון אחרון: %1$s</string>
+    <string name="settings_never">אף פעם</string>
+    <string name="settings_endpoint_missing">חלק מתכונות המכשיר עדיין לא קיימות בשרת (ממתין לעדכון השרת).</string>
+    <string name="settings_service">אפשר לאסטרה להשתמש בטלפון</string>
+    <string name="settings_service_desc">שומר על חיבור כדי שאסטרה תוכל לשלוט במדיה, בניווט ובאפליקציות.</string>
+    <string name="settings_in_car">מחובר ל-Android Auto</string>
+    <string name="settings_autonomy">אוטונומיה</string>
+    <string name="settings_mode">מצב: %1$s</string>
+    <string name="mode_standard">רגיל</string>
+    <string name="mode_full">מלא</string>
+    <string name="emergency_stop">עצירת חירום</string>
+    <string name="emergency_stop_desc">עוצר את כל מה שאסטרה עושה, בכל המכשירים.</string>
+    <string name="resume_astra">חדש את אסטרה</string>
+    <string name="astra_is_stopped">אסטרה עצורה.</string>
+    <string name="settings_access">גישה לטלפון</string>
+    <string name="access_notifications_listener">גישה להתראות</string>
+    <string name="access_notifications_listener_desc">נדרש לשליטה במדיה (ספוטיפיי ועוד) ואם תבחר בכך, גם לקריאת התראות.</string>
+    <string name="access_overlay">תצוגה מעל אפליקציות אחרות</string>
+    <string name="access_overlay_desc">מאפשר לאסטרה לפתוח ניווט ואפליקציות ישירות. בלי זה היא תבקש ממך להקיש על התראה.</string>
+    <string name="access_post_notifications">התראות</string>
+    <string name="access_post_notifications_desc">נדרש להודעות של אסטרה ול-Android Auto.</string>
+    <string name="access_mic">מיקרופון</string>
+    <string name="access_mic_desc">לדיבור בלחיצה.</string>
+    <string name="access_battery">אופטימיזציית סוללה</string>
+    <string name="access_battery_desc">החרג את אסטרה כדי שהחיבור יישאר פעיל ברקע.</string>
+    <string name="access_granted">ניתן</string>
+    <string name="access_grant">הענק</string>
+    <string name="settings_toggles">העדפות</string>
+    <string name="toggle_boot">הפעלה עם הדלקת הטלפון</string>
+    <string name="toggle_boot_desc">התחברות אוטומטית אחרי שהטלפון מופעל מחדש.</string>
+    <string name="toggle_notifications">אפשר לאסטרה לקרוא התראות</string>
+    <string name="toggle_notifications_desc">כבוי כברירת מחדל. כשמופעל, אסטרה יכולה לקרוא התראות אחרונות מאפליקציות אחרות (אף פעם לא את שלה).</string>
+    <string name="toggle_spoken">תשובות קוליות</string>
+    <string name="toggle_spoken_desc">אסטרה מקריאה את התשובות שלה בקול שלה.</string>
+    <string name="settings_accounts">חשבונות מחוברים</string>
+    <string name="accounts_pc_note">כדי לחבר חשבון חדש, השתמש באפליקציית אסטרה במחשב.</string>
+    <string name="accounts_empty">אין חשבונות מחוברים.</string>
+    <string name="status_connected">מחובר</string>
+    <string name="status_reauth">נדרשת התחברות מחדש</string>
+    <string name="status_error">שגיאה</string>
+    <string name="settings_devices">מכשירים</string>
+    <string name="devices_empty">אין מכשירים.</string>
+    <string name="device_online">מחובר</string>
+    <string name="device_offline">לא מחובר</string>
+    <string name="this_device">(הטלפון הזה)</string>
+    <string name="settings_history">מה אסטרה עשתה</string>
+    <string name="history_empty">עדיין כלום.</string>
+    <string name="settings_pairing">חיבור</string>
+    <string name="pairing_server">שרת: %1$s</string>
+    <string name="pairing_device">מכשיר: %1$s</string>
+    <string name="repair">חבר מחדש</string>
+    <string name="unpair">נתק</string>
+    <string name="unpair_confirm">לנתק את הטלפון? אסטרה לא תוכל להשתמש בו עד שתחבר אותו מחדש.</string>
+    <string name="cancel">ביטול</string>
+    <string name="confirm">נתק</string>
+    <string name="refresh">רענן</string>
+    <string name="loading">טוען…</string>
+    <string name="settings_version">גרסה %1$s</string>
+</resources>
