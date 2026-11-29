@@ -32,7 +32,8 @@ class AppSettings(context: Context) {
         paired = prefs.getBoolean(K_PAIRED, false),
         needsRepair = prefs.getBoolean(K_NEEDS_REPAIR, false),
         serviceEnabled = prefs.getBoolean(K_SERVICE, true),
-        startOnBoot = prefs.getBoolean(K_BOOT, false),
+        // On by default: after a restart Astra reconnects by herself (owner request 2026-11-29).
+        startOnBoot = prefs.getBoolean(K_BOOT, true),
         readNotifications = prefs.getBoolean(K_READ_NOTIFICATIONS, false),
         spokenReplies = prefs.getBoolean(K_SPOKEN, true),
     )

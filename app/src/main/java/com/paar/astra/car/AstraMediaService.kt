@@ -47,6 +47,12 @@ class AstraMediaService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        // The car (Android Auto) bound Astra: make sure the device link is up too, so her
+        // messages reach the car and phone actions work without opening the app first.
+        val s = graph.settings.current
+        if (s.serviceEnabled && graph.api() != null && !com.paar.astra.device.AgentStatus.state.value.running) {
+            com.paar.astra.device.AgentService.start(this)
+        }
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(),
