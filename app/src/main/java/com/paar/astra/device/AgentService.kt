@@ -98,6 +98,7 @@ class AgentService : Service() {
         s.launch { heartbeatLoop() }
         s.launch { claimLoop() }
         s.launch { inboxLoop() }
+        s.launch { updateLoop() }
         // Entering or leaving the car: heartbeat right away so Astra switches to short voice answers.
         s.launch { CarState.inCar.drop(1).collect { wake.tryEmit(Unit) } }
         // Car head-unit mode switched: re-describe the device (tools + headUnit context) right away.
@@ -220,6 +221,20 @@ class AgentService : Service() {
         }
     }
 
+    /**
+     * Update checks: right after the first successful heartbeat (boot, or the link starting), then
+     * every 6 hours. Wakes every 15 minutes and compares wall-clock time, because a head unit's
+     * deep sleep pauses the monotonic clock that delay() uses.
+     */
+    private suspend fun updateLoop() {
+        AgentStatus.state.first { it.online }
+        graph.updates.checkIfDue(com.paar.astra.update.UpdateManager.START_GAP_MS)
+        while (currentCoroutineContextActive()) {
+            delay(UPDATE_WAKE_MS)
+            if (AgentStatus.state.value.online) graph.updates.checkIfDue(com.paar.astra.update.UpdateManager.CHECK_INTERVAL_MS)
+        }
+    }
+
     private suspend fun inboxLoop() {
         while (currentCoroutineContextActive()) {
             val api = graph.api() ?: return
@@ -297,6 +312,7 @@ class AgentService : Service() {
         private const val NO_NETWORK_WAIT_MS = 30_000L
         private const val RETRY_AFTER_NETWORK_MS = 3_000L
         private const val TOOL_TIMEOUT_MS = 120_000L
+        private const val UPDATE_WAKE_MS = 15 * 60 * 1000L
 
         fun start(context: Context) {
             try {

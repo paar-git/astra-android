@@ -19,6 +19,9 @@ sealed interface ToolCall {
     data object PhoneStatus : ToolCall
     /** Exactly one of [level] (0-100) or [change] is set. */
     data class SetVolume(val level: Int?, val change: String?) : ToolCall
+    /** Astra says [text] out loud on this device. */
+    data class Speak(val text: String) : ToolCall
+    data class WebSearch(val query: String) : ToolCall
 }
 
 class InvalidArgs(message: String) : Exception(message)
@@ -81,6 +84,15 @@ object ToolValidator {
                 if ((level == null) == (change == null)) throw InvalidArgs("pass exactly one of level or change")
                 ToolCall.SetVolume(level, change)
             }
+            ToolNames.SPEAK -> {
+                allowOnly(a, "text")
+                // Spoken text may be several sentences: line breaks and tabs become plain spaces.
+                ToolCall.Speak(string(a, "text", ToolCatalog.MAX_SPEAK_CHARS, flattenWhitespace = true)!!)
+            }
+            ToolNames.WEB_SEARCH -> {
+                allowOnly(a, "query")
+                ToolCall.WebSearch(string(a, "query", ToolCatalog.MAX_SEARCH_CHARS, flattenWhitespace = true)!!)
+            }
             else -> throw InvalidArgs("unknown tool \"$tool\"")
         }
     }
@@ -101,11 +113,18 @@ object ToolValidator {
         if (extra.isNotEmpty()) throw InvalidArgs("unexpected argument(s): ${extra.joinToString()}")
     }
 
-    private fun string(a: JsonObject, key: String, maxLength: Int, required: Boolean = true): String? {
+    private fun string(
+        a: JsonObject,
+        key: String,
+        maxLength: Int,
+        required: Boolean = true,
+        flattenWhitespace: Boolean = false,
+    ): String? {
         val v = present(a, key) ?: if (required) throw InvalidArgs("$key is required") else return null
         val p = v as? JsonPrimitive
         if (p == null || !p.isString) throw InvalidArgs("$key must be a string")
-        val s = p.content.trim()
+        val raw = if (flattenWhitespace) p.content.replace(WHITESPACE_CONTROLS, " ") else p.content
+        val s = raw.trim()
         if (s.isEmpty()) {
             if (required) throw InvalidArgs("$key must not be empty") else return null
         }
@@ -113,6 +132,8 @@ object ToolValidator {
         if (s.any { it.isISOControl() }) throw InvalidArgs("$key contains control characters")
         return s
     }
+
+    private val WHITESPACE_CONTROLS = Regex("[\r\n\t]+")
 
     private fun enumOf(a: JsonObject, key: String, allowed: List<String>, default: String?): String? {
         val v = present(a, key) ?: return default ?: throw InvalidArgs("$key is required")

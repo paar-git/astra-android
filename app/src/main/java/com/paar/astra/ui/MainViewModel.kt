@@ -27,6 +27,7 @@ import com.paar.astra.graph
 import com.paar.astra.notify.ConvMessage
 import com.paar.astra.notify.Notifications
 import com.paar.astra.tools.NotificationCache
+import com.paar.astra.update.UpdateManager
 import com.paar.astra.voice.AudioFocus
 import com.paar.astra.voice.MicCapture
 import com.paar.astra.voice.SpeechPlayer
@@ -35,6 +36,8 @@ import com.paar.astra.voice.Wav
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,6 +63,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val settings = g.settings.state
     val agent = AgentStatus.state
     val inCar = CarState.inCar
+    /** A newer Astra on the VPS and the progress of installing it. */
+    val updates = g.updates.state
 
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
@@ -145,6 +150,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Astra's latest answer (or error), shown large on the car screen. */
     var lastReply by mutableStateOf<String?>(null)
         private set
+    /** Astra is saying something on her own (the `speak` tool, e.g. asked from WhatsApp). */
+    var announcing by mutableStateOf(false)
+        private set
     /** The current question was spoken: answer by voice and, in conversation mode, listen again. */
     private var voiceTurn by mutableStateOf(false)
 
@@ -180,7 +188,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .distinctUntilChanged()
                 .collect { busy -> if (busy) focus.acquire() else focus.release() }
         }
+        viewModelScope.launch { g.announcer.playing.collect { announcing = it } }
+        // What she says through the `speak` tool is her last reply too (car screen and chat).
+        g.announcer.last.value?.let { lastReply = it.text }
+        viewModelScope.launch {
+            g.announcer.last.drop(1).filterNotNull().collect { a ->
+                stopOwnSpeech()
+                chat += ChatLine(nextId++, true, a.text)
+                lastReply = a.text
+                chatNotice = null
+            }
+        }
+        viewModelScope.launch { g.updates.checkIfDue(UpdateManager.START_GAP_MS) }
     }
+
+    /** The owner tapped "Update to 0.1.x". Downloads, verifies and opens the system installer. */
+    fun installUpdate() = g.updates.startInstall()
 
     fun loadHistory() {
         val api = g.api() ?: return
@@ -290,6 +313,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopSpeaking() {
+        stopOwnSpeech()
+        g.announcer.stop()
+    }
+
+    private fun stopOwnSpeech() {
         speakJob?.cancel()
         speakJob = null
         player.stop()
@@ -371,7 +399,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun carMicTap() {
         when {
             listening -> finishListening()
-            transcribing || thinking || speaking -> stop()
+            transcribing || thinking || speaking || announcing -> stop()
             else -> startListening()
         }
     }
@@ -461,6 +489,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppVisible() {
         val s = g.settings.current
         if (s.serviceEnabled && g.api() != null) AgentService.start(getApplication())
+        g.updates.onAppVisible()
         val api = g.api() ?: return
         viewModelScope.launch { AgentService.pollInbox(getApplication(), api) }
     }

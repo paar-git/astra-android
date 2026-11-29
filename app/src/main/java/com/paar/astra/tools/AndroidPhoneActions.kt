@@ -18,6 +18,7 @@ import com.paar.astra.device.CarState
 import com.paar.astra.device.DeviceStatus
 import com.paar.astra.graph
 import com.paar.astra.notify.Notifications
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -177,12 +178,12 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
      * Android blocks background activity starts. With "Display over other apps" granted (or the
      * app visible) we start directly; otherwise we post a high-priority tap-to-open notification.
      */
-    private fun launch(intent: Intent, description: String, successSuffix: String = ""): ToolResult {
+    private fun launch(intent: Intent, description: String, successSuffix: String = "", data: JsonElement? = null): ToolResult {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (AstraApp.foreground || Settings.canDrawOverlays(context)) {
             try {
                 context.startActivity(intent)
-                return ToolResult.ok("$description: done$successSuffix.")
+                return ToolResult.ok("$description: done$successSuffix.", data)
             } catch (e: ActivityNotFoundException) {
                 return ToolResult.failed("No app on the phone can handle this ($description).")
             } catch (e: SecurityException) {
@@ -193,10 +194,44 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val explanation = "Android does not let apps open screens from the background, so the phone shows a notification \"$description\" that the owner must tap. " +
             "Granting Astra \"Display over other apps\" lets it open things directly."
         return if (posted) {
-            ToolResult.uncertain(explanation)
+            ToolResult.uncertain(explanation, data)
         } else {
             ToolResult.failed("Couldn't open it: background starts are blocked and Astra's notifications are disabled on the phone.")
         }
+    }
+
+    override suspend fun webSearch(query: String): ToolResult {
+        val pm = context.packageManager
+        val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
+        if (search.resolveActivity(pm) != null) {
+            return launch(search, "Search: $query", data = searchData(WebSearchUrls.METHOD_SEARCH_INTENT, query))
+        }
+        val url = WebSearchUrls.google(query)
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+        if (view.resolveActivity(pm) == null) return ToolResult.failed("No search app or browser on this device can open the search.")
+        return launch(view, "Search: $query", data = searchData(WebSearchUrls.METHOD_BROWSER, query, url))
+    }
+
+    private fun searchData(method: String, query: String, url: String? = null) = buildJsonObject {
+        put("method", method)
+        put("query", query)
+        url?.let { put("url", it) }
+    }
+
+    // ---- Voice ----
+
+    override suspend fun speak(text: String): ToolResult {
+        val started = context.graph.announcer.say(text)
+            ?: return ToolResult.failed("Couldn't play the speech on this device (no server voice and no on-device text-to-speech).")
+        val where = if (carUnit) "the car's multimedia system" else "the phone"
+        val voice = if (started.serverVoice) "Astra's voice" else "the device's fallback voice"
+        return ToolResult.ok(
+            "Speaking on $where in $voice.",
+            buildJsonObject {
+                put("spoken", true)
+                put("voice", if (started.serverVoice) "astra" else "device_tts")
+            },
+        )
     }
 
     // ---- Notifications & status ----

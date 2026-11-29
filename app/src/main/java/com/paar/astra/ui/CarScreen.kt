@@ -69,6 +69,7 @@ private val CarOffline = Color(0xFFFF8A65)
 @Composable
 fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
     val agent by vm.agent.collectAsStateWithLifecycle()
+    val update by vm.updates.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var listenWhenGranted by remember { mutableStateOf(false) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -84,7 +85,7 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
         listening = vm.listening,
         transcribing = vm.transcribing,
         thinking = vm.thinking,
-        speaking = vm.speaking,
+        speaking = vm.speaking || vm.announcing,
         linkRunning = agent.running,
         online = agent.online,
     )
@@ -134,6 +135,8 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
                 ReplyText(reply, TextAlign.Center)
             }
         }
+        // A newer Astra on the VPS: one small line, never spoken while driving.
+        CarUpdateLine(update, CarDim, onUpdate = vm::installUpdate, modifier = Modifier.align(Alignment.TopStart).padding(end = 56.dp))
         IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.nav_settings), tint = CarDim)
         }

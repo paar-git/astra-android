@@ -31,6 +31,9 @@ interface PhoneActions {
     suspend fun recentNotifications(limit: Int, app: String?): ToolResult
     suspend fun phoneStatus(): ToolResult
     suspend fun setVolume(level: Int?, change: String?): ToolResult
+    /** Starts saying [text] in Astra's voice; returns once playback has started. */
+    suspend fun speak(text: String): ToolResult
+    suspend fun webSearch(query: String): ToolResult
 }
 
 class ToolExecutor(
@@ -67,5 +70,7 @@ class ToolExecutor(
             }
         ToolCall.PhoneStatus -> actions.phoneStatus()
         is ToolCall.SetVolume -> actions.setVolume(call.level, call.change)
+        is ToolCall.Speak -> actions.speak(call.text)
+        is ToolCall.WebSearch -> actions.webSearch(call.query)
     }
 }

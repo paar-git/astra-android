@@ -163,4 +163,16 @@
     <string name="car_status_offline">לא מחוברת – מתחברת מחדש</string>
     <string name="voice_mic_unavailable">לא הצלחתי לפתוח את המיקרופון.</string>
     <string name="voice_transcribe_unavailable">זיהוי קול עדיין לא זמין בשרת (ממתין לעדכון השרת).</string>
+
+    <!-- In-app updates -->
+    <string name="update_available_title">עדכון לאסטרה זמין (%1$s)</string>
+    <string name="update_available_body">הקש כדי לפתוח את אסטרה ולהתקין.</string>
+    <string name="update_button">עדכן ל-%1$s</string>
+    <string name="update_downloading_start">מורידה את העדכון…</string>
+    <string name="update_downloading">מורידה את העדכון… %1$d%%</string>
+    <string name="update_allow_installs">אשר לאסטרה להתקין אפליקציות, ואז חזור לכאן.</string>
+    <string name="update_installing">פותחת את המתקין…</string>
+    <string name="update_failed_download">לא הצלחתי להוריד את העדכון. הקש כדי לנסות שוב.</string>
+    <string name="update_failed_mismatch">הקובץ שהורדתי לא תאם לגרסה שפורסמה, אז מחקתי אותו. הקש כדי לנסות שוב.</string>
+    <string name="update_failed_installer">אין במכשיר הזה מתקין אפליקציות שאני יכולה לפתוח.</string>
 </resources>

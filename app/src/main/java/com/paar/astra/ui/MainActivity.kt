@@ -133,7 +133,11 @@ private fun AstraRoot(vm: MainViewModel) {
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
-        if (tab == 0) ChatScreen(vm, modifier) else SettingsScreen(vm, modifier)
+        val update by vm.updates.collectAsStateWithLifecycle()
+        Column(Modifier.padding(padding)) {
+            UpdateBanner(update, onUpdate = vm::installUpdate)
+            val modifier = Modifier.weight(1f)
+            if (tab == 0) ChatScreen(vm, modifier) else SettingsScreen(vm, modifier)
+        }
     }
 }

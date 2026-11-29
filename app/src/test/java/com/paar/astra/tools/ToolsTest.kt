@@ -42,7 +42,7 @@ class ToolCatalogTest {
     fun expectedToolsAreAdvertised() {
         val names = ToolCatalog.specs(notificationReading = true).map { it.name }.toSet()
         assertEquals(
-            setOf("media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status", "set_volume"),
+            setOf("media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status", "set_volume", "speak", "web_search"),
             names,
         )
     }
@@ -67,6 +67,19 @@ class ToolCatalogTest {
         assertEquals("100", props["level"]!!.jsonObject["maximum"]!!.jsonPrimitive.content)
         val changes = props["change"]!!.jsonObject["enum"] as JsonArray
         assertEquals(ToolCatalog.VOLUME_CHANGES, changes.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun speakAndWebSearchSchemas() {
+        val specs = ToolCatalog.specs(false, carUnit = true)
+        val speak = specs.first { it.name == "speak" }
+        assertTrue(speak.description.startsWith("Say something out loud on the car's multimedia system (or phone) in Astra's voice"))
+        val text = speak.inputSchema["properties"]!!.jsonObject["text"]!!.jsonObject
+        assertEquals("1", text["minLength"]!!.jsonPrimitive.content)
+        assertEquals("600", text["maxLength"]!!.jsonPrimitive.content)
+        assertEquals("text", (speak.inputSchema["required"] as JsonArray).single().jsonPrimitive.content)
+        val query = specs.first { it.name == "web_search" }.inputSchema["properties"]!!.jsonObject["query"]!!.jsonObject
+        assertEquals("300", query["maxLength"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -176,6 +189,44 @@ class ToolValidatorTest {
     }
 
     @Test
+    fun speakValidation() {
+        assertEquals(ToolCall.Speak("שלום, אני כאן"), ok("speak", args("text" to "  שלום, אני כאן ")))
+        assertEquals("line breaks become spaces", ToolCall.Speak("Now playing: Queen. Enjoy!"), ok("speak", args("text" to "Now playing: Queen.\n\tEnjoy!")))
+        assertEquals(ToolCall.Speak("x".repeat(600)), ok("speak", args("text" to "x".repeat(600))))
+        assertTrue(err("speak", args("text" to "x".repeat(601))).contains("longer"))
+        assertTrue(err("speak", args("text" to "")).contains("empty"))
+        assertTrue(err("speak", args("text" to " \r\n ")).contains("empty"))
+        assertTrue(err("speak", args()).contains("required"))
+        assertTrue(err("speak", null).contains("required"))
+        assertTrue(err("speak", args("text" to 5)).contains("string"))
+        assertTrue(err("speak", args("text" to "a\u0000b")).contains("control"))
+        assertTrue(err("speak", args("text" to "hi", "voice" to "other")).contains("unexpected"))
+    }
+
+    @Test
+    fun webSearchValidation() {
+        assertEquals(ToolCall.WebSearch("מזג האוויר בתל אביב"), ok("web_search", args("query" to "מזג האוויר בתל אביב")))
+        assertEquals(ToolCall.WebSearch("x".repeat(300)), ok("web_search", args("query" to "x".repeat(300))))
+        assertTrue(err("web_search", args("query" to "x".repeat(301))).contains("longer"))
+        assertTrue(err("web_search", args("query" to "")).contains("empty"))
+        assertTrue(err("web_search", args()).contains("required"))
+        assertTrue(err("web_search", args("query" to true)).contains("string"))
+        assertTrue(err("web_search", args("query" to "a", "engine" to "bing")).contains("unexpected"))
+    }
+
+    @Test
+    fun googleSearchUrlIsEncoded() {
+        assertEquals("https://www.google.com/search?q=weather+tomorrow", WebSearchUrls.google("weather tomorrow"))
+        assertEquals("https://www.google.com/search?q=a%26b%3Dc%23d%3F", WebSearchUrls.google("a&b=c#d?"))
+        assertEquals("https://www.google.com/search?q=%D7%A9%D7%9C%D7%95%D7%9D", WebSearchUrls.google("שלום"))
+        assertEquals("https://www.google.com/search?q=%D7%9E%D7%96%D7%92+%D7%90%D7%95%D7%95%D7%99%D7%A8", WebSearchUrls.google("מזג אוויר"))
+        // The URL round-trips through OkHttp's parser to the same query.
+        val parsed = okhttp3.HttpUrl.Companion.run { WebSearchUrls.google("מזג אוויר & more").toHttpUrl() }
+        assertEquals("www.google.com", parsed.host)
+        assertEquals("מזג אוויר & more", parsed.queryParameter("q"))
+    }
+
+    @Test
     fun volumeMathMapsPercentToStreamIndex() {
         assertEquals(0, VolumeMath.toIndex(0, 15))
         assertEquals(15, VolumeMath.toIndex(100, 15))
@@ -208,6 +259,9 @@ class ToolExecutorTest {
         override suspend fun phoneStatus() = ToolResult.ok("status")
         override suspend fun setVolume(level: Int?, change: String?) =
             ToolResult.ok("volume").also { calls += "volume:${level ?: change}" }
+        override suspend fun speak(text: String) =
+            ToolResult.ok("speaking", buildJsonObject { put("spoken", true) }).also { calls += "speak:$text" }
+        override suspend fun webSearch(query: String) = ToolResult.ok("search").also { calls += "search:$query" }
     }
 
     @Test
@@ -255,6 +309,19 @@ class ToolExecutorTest {
         assertEquals(ToolResult.SUCCEEDED, exec.execute("set_volume", buildJsonObject { put("change", "mute") }).status)
         assertEquals(ToolResult.FAILED, exec.execute("set_volume", buildJsonObject { put("level", 300) }).status)
         assertEquals(listOf("volume:30", "volume:mute"), fake.calls)
+    }
+
+    @Test
+    fun speakAndWebSearchDispatchOnlyValidCalls() = runTest {
+        val fake = FakeActions()
+        val exec = ToolExecutor(fake) { false }
+        val spoken = exec.execute("speak", buildJsonObject { put("text", "אני ברכב איתך") })
+        assertEquals(ToolResult.SUCCEEDED, spoken.status)
+        assertEquals("true", (spoken.data as JsonObject)["spoken"]!!.jsonPrimitive.content)
+        assertEquals(ToolResult.FAILED, exec.execute("speak", buildJsonObject { put("text", "x".repeat(601)) }).status)
+        assertEquals(ToolResult.SUCCEEDED, exec.execute("web_search", buildJsonObject { put("query", "Queen") }).status)
+        assertEquals(ToolResult.FAILED, exec.execute("web_search", JsonObject(emptyMap())).status)
+        assertEquals(listOf("speak:אני ברכב איתך", "search:Queen"), fake.calls)
     }
 
     @Test

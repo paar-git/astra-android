@@ -177,3 +177,16 @@ data class ActivityItem(
 
 @Serializable
 data class ActivityHistory(val items: List<ActivityItem> = emptyList())
+
+// ---- In-app updates -----------------------------------------------------------------------
+
+/** `GET /api/releases/android/latest`: the newest APK the VPS publishes for this app. */
+@Serializable
+data class ReleaseManifest(
+    val version: String = "",
+    val versionCode: Long = 0,
+    val file: String = "",
+    val sha256: String = "",
+    val size: Long = 0,
+    val notes: String? = null,
+)
