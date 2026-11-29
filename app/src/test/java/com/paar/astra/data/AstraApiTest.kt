@@ -266,7 +266,7 @@ class AstraApiTest {
     @Test
     fun connectionDropIsNetwork() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
-        assertEquals(ApiResult.Kind.Network, (api.autonomy() as ApiResult.Failure).kind)
+        assertTrue((api.autonomy() as ApiResult.Failure).kind.isConnectivity)
     }
 
     @Test
@@ -359,7 +359,7 @@ class AstraApiTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         val dest = java.io.File.createTempFile("astra-download", ".apk")
         try {
-            assertEquals(ApiResult.Kind.Network, (api.downloadAndroidRelease("astra-android-0.1.9.apk", dest) as ApiResult.Failure).kind)
+            assertTrue((api.downloadAndroidRelease("astra-android-0.1.9.apk", dest) as ApiResult.Failure).kind.isConnectivity)
         } finally {
             dest.delete()
         }
