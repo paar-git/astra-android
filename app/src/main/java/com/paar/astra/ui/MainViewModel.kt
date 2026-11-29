@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.paar.astra.AstraApp
@@ -26,11 +27,16 @@ import com.paar.astra.graph
 import com.paar.astra.notify.ConvMessage
 import com.paar.astra.notify.Notifications
 import com.paar.astra.tools.NotificationCache
+import com.paar.astra.voice.AudioFocus
+import com.paar.astra.voice.MicCapture
 import com.paar.astra.voice.SpeechPlayer
 import com.paar.astra.voice.VoiceInput
+import com.paar.astra.voice.Wav
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class ChatLine(val id: Long, val fromAstra: Boolean, val text: String, val error: Boolean = false)
 
@@ -133,18 +139,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var chatNotice by mutableStateOf<String?>(null)
         private set
+    /** Server speech-to-text is running on what the owner just said. */
+    var transcribing by mutableStateOf(false)
+        private set
+    /** Astra's latest answer (or error), shown large on the car screen. */
+    var lastReply by mutableStateOf<String?>(null)
+        private set
+    /** The current question was spoken: answer by voice and, in conversation mode, listen again. */
+    private var voiceTurn by mutableStateOf(false)
 
     private var runId: String? = null
     private var runJob: Job? = null
+    private var speakJob: Job? = null
+    private var micJob: Job? = null
+    private val micStop = AtomicBoolean(false)
+    /** The current listening uses the microphone + server transcription (not SpeechRecognizer). */
+    private var serverListening = false
     private var nextId = 0L
     private val player = SpeechPlayer()
+    private val focus = AudioFocus(app)
 
     private val voice = VoiceInput(
         context = app,
         onPartial = { input = it },
-        onResult = { text -> input = ""; send(text) },
+        onResult = { text -> input = ""; send(text, spoken = true) },
         onError = { code ->
             listening = false
+            voiceTurn = false
             if (code != SpeechRecognizer.ERROR_CLIENT) chatNotice = str(R.string.chat_voice_error)
         },
         onListening = { listening = it },
@@ -153,6 +174,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         g.speech.resetVoiceProbe()
         if (g.api() != null) loadHistory()
+        // Music ducks while Astra listens, thinks about a spoken question, or speaks.
+        viewModelScope.launch {
+            snapshotFlow { listening || transcribing || speaking || (thinking && voiceTurn) }
+                .distinctUntilChanged()
+                .collect { busy -> if (busy) focus.acquire() else focus.release() }
+        }
     }
 
     fun loadHistory() {
@@ -170,19 +197,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun send(text: String = input) {
+    fun send(text: String = input, spoken: Boolean = false) {
         val clean = text.trim()
         if (clean.isEmpty() || thinking) return
         input = ""
         chatNotice = null
+        voiceTurn = spoken
         chat += ChatLine(nextId++, fromAstra = false, text = clean)
         thinking = true
-        val car = inCar.value
+        val androidAuto = inCar.value
+        val carUnit = g.settings.current.carUnit
         runJob = viewModelScope.launch {
             val outcome = g.assistant.ask(
                 text = clean,
-                source = if (car) Sources.ANDROID_AUTO else Sources.ANDROID,
-                inCar = car,
+                source = Sources.forRun(carUnit = carUnit, androidAuto = androidAuto),
+                inCar = androidAuto || carUnit,
                 onRunId = { runId = it },
             )
             runId = null
@@ -190,25 +219,46 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             when (outcome) {
                 is RunOutcome.Reply -> {
                     val reply = outcome.text.ifBlank { str(R.string.reply_empty) }
-                    chat += ChatLine(nextId++, true, reply)
-                    // Off-screen or in the car the answer also goes to the conversation notification.
-                    if (!AstraApp.foreground || car) {
+                    // Off-screen or in Android Auto the answer also goes to the conversation notification.
+                    if (!AstraApp.foreground || androidAuto) {
                         Notifications.postConversation(getApplication(), ConvMessage(reply, System.currentTimeMillis(), true), alert = true)
                     } else {
                         g.conversation.rememberReply(ConvMessage(reply, System.currentTimeMillis(), true))
                     }
-                    if (g.settings.current.spokenReplies) speak(reply)
+                    astraSays(reply, continueConversation = true)
                 }
-                is RunOutcome.Failed -> chat += ChatLine(nextId++, true, str(R.string.reply_failed, outcome.error.orEmpty()), error = true)
-                RunOutcome.Cancelled -> chat += ChatLine(nextId++, true, str(R.string.reply_cancelled))
-                RunOutcome.TimedOut -> chat += ChatLine(nextId++, true, str(R.string.reply_timeout), error = true)
-                is RunOutcome.Error -> chat += ChatLine(nextId++, true, describe(outcome.failure), error = true)
+                is RunOutcome.Failed -> astraSays(str(R.string.reply_failed, outcome.error.orEmpty()), error = true)
+                RunOutcome.Cancelled -> astraSays(str(R.string.reply_cancelled))
+                RunOutcome.TimedOut -> astraSays(str(R.string.reply_timeout), error = true)
+                is RunOutcome.Error -> astraSays(describe(outcome.failure), error = true)
             }
         }
     }
 
-    /** The stop button: cancels a running reply on the server and stops speech. */
+    /**
+     * Shows Astra's line and, if wanted, speaks it. Answers are always spoken; errors and notices
+     * too when the question was spoken or this is the car (nothing to read while driving). In conversation mode a spoken
+     * question that got a real answer is followed by listening again once she finishes.
+     */
+    private fun astraSays(text: String, error: Boolean = false, continueConversation: Boolean = false) {
+        chat += ChatLine(nextId++, true, text, error)
+        lastReply = text
+        val s = g.settings.current
+        val listenAgain = continueConversation && voiceTurn && s.conversationMode
+        val next: () -> Unit = {
+            if (listenAgain && AstraApp.foreground) {
+                startListening(auto = true)
+            } else {
+                voiceTurn = false
+            }
+        }
+        if (s.spokenReplies && (continueConversation || voiceTurn || s.carUnit)) speak(text, onDone = next) else next()
+    }
+
+    /** The stop button: cancels listening, a running reply on the server, and speech. */
     fun stop() {
+        voiceTurn = false
+        cancelListening()
         stopSpeaking()
         val id = runId
         if (thinking) {
@@ -216,6 +266,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             thinking = false
             runId = null
             chat += ChatLine(nextId++, true, str(R.string.reply_cancelled))
+            lastReply = str(R.string.reply_cancelled)
             if (id != null) {
                 val api = g.api() ?: return
                 viewModelScope.launch { api.stopRun(id) }
@@ -223,27 +274,107 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun speak(text: String) {
-        viewModelScope.launch {
-            val file = g.speech.synthesize(text) ?: return@launch
-            speaking = true
-            player.play(file) { speaking = false }
+    /** [onDone] runs when playback ends by itself (or nothing could be played), not on stop. */
+    private fun speak(text: String, onDone: () -> Unit = {}) {
+        speakJob?.cancel()
+        speaking = true // Covers the synthesis time too, so the status doesn't flash "Ready".
+        speakJob = viewModelScope.launch {
+            val file = g.speech.synthesize(text)
+            if (file == null) {
+                speaking = false
+                onDone()
+                return@launch
+            }
+            player.play(file) { speaking = false; onDone() }
         }
     }
 
     fun stopSpeaking() {
+        speakJob?.cancel()
+        speakJob = null
         player.stop()
         speaking = false
     }
 
-    fun startListening() {
-        if (!voice.available) { chatNotice = str(R.string.chat_voice_unavailable); return }
+    /**
+     * Starts listening. Car mode always records from the microphone and transcribes on the server
+     * (head units rarely have Google speech services); elsewhere SpeechRecognizer is used when the
+     * device has it. [auto] = conversation mode re-listening: silence just ends it quietly.
+     */
+    fun startListening(auto: Boolean = false) {
+        if (listening || transcribing) return
         stopSpeaking()
         chatNotice = null
-        voice.start()
+        if (!g.settings.current.carUnit && voice.available) {
+            serverListening = false
+            voice.start()
+            return
+        }
+        listenWithServerTranscription(auto)
     }
 
-    fun finishListening() = voice.finish()
+    private fun listenWithServerTranscription(auto: Boolean) {
+        val api = g.api() ?: run { chatNotice = str(R.string.err_unauthorized); return }
+        if (!MicCapture.hasPermission(getApplication())) { micDenied(); return }
+        micStop.set(false)
+        serverListening = true
+        listening = true
+        micJob = viewModelScope.launch {
+            val heard = MicCapture.record(getApplication(), micStop)
+            listening = false
+            serverListening = false
+            when {
+                heard == null -> { voiceTurn = false; chatNotice = str(R.string.voice_mic_unavailable) }
+                !heard.worthSending -> { voiceTurn = false; if (!auto) chatNotice = str(R.string.chat_voice_error) }
+                else -> {
+                    transcribing = true
+                    val r = api.transcribe(Wav.encode(heard.pcm, MicCapture.SAMPLE_RATE))
+                    transcribing = false
+                    when (r) {
+                        is ApiResult.Ok -> {
+                            val text = r.value.text.trim()
+                            if (text.isNotEmpty()) {
+                                send(text, spoken = true)
+                            } else {
+                                voiceTurn = false
+                                if (!auto) chatNotice = str(R.string.chat_voice_error)
+                            }
+                        }
+                        is ApiResult.Failure -> {
+                            voiceTurn = false
+                            chatNotice = if (r.kind == ApiResult.Kind.NotAvailable) str(R.string.voice_transcribe_unavailable) else describe(r)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Release of push-to-talk, or "stop" while listening: finish and send what was heard. */
+    fun finishListening() {
+        if (serverListening) micStop.set(true) else voice.finish()
+    }
+
+    private fun cancelListening() {
+        if (serverListening || transcribing) {
+            micJob?.cancel()
+            micJob = null
+        } else if (listening) {
+            voice.release()
+        }
+        serverListening = false
+        listening = false
+        transcribing = false
+    }
+
+    /** The car screen's one big button: talk, send what was said, or stop Astra. */
+    fun carMicTap() {
+        when {
+            listening -> finishListening()
+            transcribing || thinking || speaking -> stop()
+            else -> startListening()
+        }
+    }
 
     fun micDenied() { chatNotice = str(R.string.chat_mic_denied) }
 
@@ -315,10 +446,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!on) stopSpeaking()
     }
 
-    /** Called when the app comes to the foreground: make sure the device link runs. */
+    fun setCarUnit(on: Boolean) {
+        stop()
+        g.settings.setCarUnit(on)
+    }
+
+    fun setOpenOnStart(on: Boolean) = g.settings.setOpenOnStart(on)
+    fun setConversationMode(on: Boolean) = g.settings.setConversationMode(on)
+
+    /**
+     * Called whenever Astra's screen is shown: make sure the device link runs. Starting it again
+     * when it already runs just wakes its loops, so it reconnects right away after a deep sleep.
+     */
     fun onAppVisible() {
         val s = g.settings.current
-        if (s.serviceEnabled && g.api() != null && !AgentStatus.state.value.running) AgentService.start(getApplication())
+        if (s.serviceEnabled && g.api() != null) AgentService.start(getApplication())
         val api = g.api() ?: return
         viewModelScope.launch { AgentService.pollInbox(getApplication(), api) }
     }
@@ -334,8 +476,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        micJob?.cancel()
         voice.release()
         player.stop()
+        focus.release()
         super.onCleared()
     }
 }

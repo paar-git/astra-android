@@ -17,6 +17,8 @@ sealed interface ToolCall {
     data class OpenUrl(val url: String) : ToolCall
     data class RecentNotifications(val limit: Int, val app: String?) : ToolCall
     data object PhoneStatus : ToolCall
+    /** Exactly one of [level] (0-100) or [change] is set. */
+    data class SetVolume(val level: Int?, val change: String?) : ToolCall
 }
 
 class InvalidArgs(message: String) : Exception(message)
@@ -65,26 +67,34 @@ object ToolValidator {
             }
             ToolNames.RECENT_NOTIFICATIONS -> {
                 allowOnly(a, "limit", "app")
-                val limit = when (val v = present(a, "limit")) {
-                    null -> 10
-                    else -> {
-                        val n = (v as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-                            ?: throw InvalidArgs("limit must be an integer")
-                        if (n !in 1..ToolCatalog.MAX_NOTIFICATIONS) throw InvalidArgs("limit must be between 1 and ${ToolCatalog.MAX_NOTIFICATIONS}")
-                        n
-                    }
-                }
+                val limit = integer(a, "limit", 1, ToolCatalog.MAX_NOTIFICATIONS) ?: 10
                 ToolCall.RecentNotifications(limit, string(a, "app", 100, required = false))
             }
             ToolNames.PHONE_STATUS -> {
                 allowOnly(a)
                 ToolCall.PhoneStatus
             }
+            ToolNames.SET_VOLUME -> {
+                allowOnly(a, "level", "change")
+                val level = integer(a, "level", 0, 100)
+                val change = if (present(a, "change") == null) null else enumOf(a, "change", ToolCatalog.VOLUME_CHANGES, default = null)
+                if ((level == null) == (change == null)) throw InvalidArgs("pass exactly one of level or change")
+                ToolCall.SetVolume(level, change)
+            }
             else -> throw InvalidArgs("unknown tool \"$tool\"")
         }
     }
 
     private fun present(a: JsonObject, key: String): JsonElement? = a[key]?.takeIf { it !is JsonNull }
+
+    /** An optional JSON integer within [min]..[max]; strings and fractions are rejected. */
+    private fun integer(a: JsonObject, key: String, min: Int, max: Int): Int? {
+        val v = present(a, key) ?: return null
+        val n = (v as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+            ?: throw InvalidArgs("$key must be an integer")
+        if (n !in min..max) throw InvalidArgs("$key must be between $min and $max")
+        return n
+    }
 
     private fun allowOnly(a: JsonObject, vararg keys: String) {
         val extra = a.keys.filter { it !in keys && a[it] !is JsonNull }

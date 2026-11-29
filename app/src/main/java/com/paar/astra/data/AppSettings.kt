@@ -2,6 +2,7 @@ package com.paar.astra.data
 
 import android.content.Context
 import android.os.Build
+import com.paar.astra.device.HeadUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,24 +18,44 @@ data class SettingsSnapshot(
     val startOnBoot: Boolean,
     val readNotifications: Boolean,
     val spokenReplies: Boolean,
+    /** Running standalone on the car's multimedia system (head unit), not on a phone. */
+    val carUnit: Boolean,
+    /** Car mode: bring Astra's screen up when the car starts. */
+    val openOnStart: Boolean,
+    /** After Astra answers a spoken question, listen again automatically. */
+    val conversationMode: Boolean,
 )
 
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("astra_settings", Context.MODE_PRIVATE)
+    /** Detected once: no telephony or a car UI mode means this is most likely a head unit. */
+    private val carUnitDetected = HeadUnit.detect(context)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<SettingsSnapshot> = _state.asStateFlow()
     val current: SettingsSnapshot get() = _state.value
 
-    private fun read() = SettingsSnapshot(
+    private fun flag(key: String, default: Boolean) = if (prefs.contains(key)) prefs.getBoolean(key, default) else default
+
+    private fun read(): SettingsSnapshot {
+        val carUnit = flag(K_CAR_UNIT, carUnitDetected)
+        return snapshot(carUnit)
+    }
+
+    private fun snapshot(carUnit: Boolean) = SettingsSnapshot(
         baseUrl = prefs.getString(K_BASE_URL, null) ?: BaseUrls.DEFAULT,
-        deviceName = prefs.getString(K_NAME, null) ?: defaultDeviceName(),
+        deviceName = prefs.getString(K_NAME, null) ?: HeadUnit.defaultDeviceName(carUnit, Build.MODEL),
         deviceId = prefs.getString(K_DEVICE_ID, null),
         paired = prefs.getBoolean(K_PAIRED, false),
         needsRepair = prefs.getBoolean(K_NEEDS_REPAIR, false),
         serviceEnabled = prefs.getBoolean(K_SERVICE, true),
-        startOnBoot = prefs.getBoolean(K_BOOT, false),
+        // On by default: after a restart Astra reconnects by herself (owner request 2026-11-29).
+        startOnBoot = prefs.getBoolean(K_BOOT, true),
         readNotifications = prefs.getBoolean(K_READ_NOTIFICATIONS, false),
         spokenReplies = prefs.getBoolean(K_SPOKEN, true),
+        carUnit = carUnit,
+        // Unless the owner chose otherwise, these follow car mode.
+        openOnStart = flag(K_OPEN_ON_START, carUnit),
+        conversationMode = flag(K_CONVERSATION, carUnit),
     )
 
     private fun edit(block: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -70,6 +91,9 @@ class AppSettings(context: Context) {
     fun setStartOnBoot(value: Boolean) = edit { putBoolean(K_BOOT, value) }
     fun setReadNotifications(value: Boolean) = edit { putBoolean(K_READ_NOTIFICATIONS, value) }
     fun setSpokenReplies(value: Boolean) = edit { putBoolean(K_SPOKEN, value) }
+    fun setCarUnit(value: Boolean) = edit { putBoolean(K_CAR_UNIT, value) }
+    fun setOpenOnStart(value: Boolean) = edit { putBoolean(K_OPEN_ON_START, value) }
+    fun setConversationMode(value: Boolean) = edit { putBoolean(K_CONVERSATION, value) }
 
     var inboxCursor: String?
         get() = prefs.getString(K_INBOX_CURSOR, null)
@@ -86,10 +110,8 @@ class AppSettings(context: Context) {
         const val K_READ_NOTIFICATIONS = "read_notifications"
         const val K_SPOKEN = "spoken_replies"
         const val K_INBOX_CURSOR = "inbox_cursor"
-
-        fun defaultDeviceName(): String {
-            val model = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Android"
-            return "$model (Android)"
-        }
+        const val K_CAR_UNIT = "car_unit"
+        const val K_OPEN_ON_START = "open_on_start"
+        const val K_CONVERSATION = "conversation_mode"
     }
 }

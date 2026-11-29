@@ -4,6 +4,7 @@ import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -15,6 +16,7 @@ import android.provider.Settings
 import com.paar.astra.AstraApp
 import com.paar.astra.device.CarState
 import com.paar.astra.device.DeviceStatus
+import com.paar.astra.graph
 import com.paar.astra.notify.Notifications
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -22,6 +24,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class AndroidPhoneActions(private val context: Context) : PhoneActions {
+
+    private val carUnit: Boolean get() = context.graph.settings.current.carUnit
 
     // ---- Media ----
 
@@ -137,7 +141,11 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         if (intent.resolveActivity(context.packageManager) == null) {
             return ToolResult.failed("No navigation app on the phone can handle this destination.")
         }
-        val where = if (CarState.inCar.value) " (shown on the car screen via Android Auto)" else ""
+        val where = when {
+            carUnit -> " (on the car's screen)"
+            CarState.inCar.value -> " (shown on the car screen via Android Auto)"
+            else -> ""
+        }
         return launch(intent, "Navigate to $destination", successSuffix = where)
     }
 
@@ -231,9 +239,15 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val battery = DeviceStatus.battery(context)
         val network = DeviceStatus.networkType(context)
         val ringer = DeviceStatus.ringerMode(context)
-        val inCar = CarState.inCar.value
-        val message = "Battery ${battery.percent}%${if (battery.charging) " (charging)" else ""}, network $network, ringer $ringer" +
-            if (inCar) ", connected to the car (Android Auto)." else "."
+        val headUnit = carUnit
+        val inCar = DeviceStatus.inCar(context)
+        val volume = mediaVolume()
+        val message = if (headUnit) {
+            "Astra is running on the car's multimedia system. Network $network, media volume ${volume?.first ?: "unknown"}%."
+        } else {
+            "Battery ${battery.percent}%${if (battery.charging) " (charging)" else ""}, network $network, ringer $ringer" +
+                if (inCar) ", connected to the car (Android Auto)." else "."
+        }
         return ToolResult.ok(
             message,
             buildJsonObject {
@@ -241,11 +255,45 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
                 put("charging", battery.charging)
                 put("network", network)
                 put("inCar", inCar)
+                put("headUnit", headUnit)
                 put("ringerMode", ringer)
+                volume?.let { put("volume", it.first); put("muted", it.second) }
                 put("notificationAccess", JsonPrimitive(AstraNotificationListener.isGranted(context)))
                 put("canOpenScreens", JsonPrimitive(Settings.canDrawOverlays(context)))
             },
         )
+    }
+
+    // ---- Volume (media stream only; nothing here touches vehicle controls) ----
+
+    /** Media volume as (percent, muted), or null if there is no audio service. */
+    private fun mediaVolume(): Pair<Int, Boolean>? {
+        val am = context.getSystemService(AudioManager::class.java) ?: return null
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val percent = VolumeMath.toPercent(am.getStreamVolume(AudioManager.STREAM_MUSIC), max)
+        return percent to am.isStreamMute(AudioManager.STREAM_MUSIC)
+    }
+
+    override suspend fun setVolume(level: Int?, change: String?): ToolResult {
+        val am = context.getSystemService(AudioManager::class.java)
+            ?: return ToolResult.failed("This device has no audio service.")
+        if (am.isVolumeFixed) return ToolResult.failed("The media volume is fixed on this device and can't be changed by apps.")
+        val stream = AudioManager.STREAM_MUSIC
+        val flags = AudioManager.FLAG_SHOW_UI
+        when {
+            level != null -> {
+                if (am.isStreamMute(stream) && level > 0) am.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0)
+                am.setStreamVolume(stream, VolumeMath.toIndex(level, am.getStreamMaxVolume(stream)), flags)
+            }
+            change == "up" -> am.adjustStreamVolume(stream, AudioManager.ADJUST_RAISE, flags)
+            change == "down" -> am.adjustStreamVolume(stream, AudioManager.ADJUST_LOWER, flags)
+            change == "mute" -> am.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, flags)
+            change == "unmute" -> am.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, flags)
+            else -> return ToolResult.failed("Pass a level or a change.")
+        }
+        val (percent, muted) = mediaVolume() ?: (0 to false)
+        val message = if (muted) "Media volume is muted (level $percent%)." else "Media volume is now $percent%."
+        return ToolResult.ok(message, buildJsonObject { put("level", percent); put("muted", muted) })
     }
 
     companion object {

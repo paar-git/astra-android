@@ -42,9 +42,31 @@ class ToolCatalogTest {
     fun expectedToolsAreAdvertised() {
         val names = ToolCatalog.specs(notificationReading = true).map { it.name }.toSet()
         assertEquals(
-            setOf("media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status"),
+            setOf("media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status", "set_volume"),
             names,
         )
+    }
+
+    @Test
+    fun carUnitDescribesTheCarNotThePhone() {
+        val car = ToolCatalog.specs(notificationReading = false, carUnit = true)
+        val phone = ToolCatalog.specs(notificationReading = false)
+        assertEquals(phone.map { it.name }, car.map { it.name })
+        assertEquals(phone.map { it.inputSchema }, car.map { it.inputSchema })
+        assertTrue(car.first { it.name == "set_volume" }.description.contains("car's multimedia system"))
+        assertTrue(car.first { it.name == "media_control" }.description.contains("car's multimedia system"))
+        assertFalse(car.any { it.description.contains("Android Auto") })
+        assertTrue(phone.first { it.name == "set_volume" }.description.contains("on the phone"))
+    }
+
+    @Test
+    fun setVolumeSchema() {
+        val props = ToolCatalog.specs(false).first { it.name == "set_volume" }.inputSchema["properties"]!!.jsonObject
+        assertEquals("integer", props["level"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("0", props["level"]!!.jsonObject["minimum"]!!.jsonPrimitive.content)
+        assertEquals("100", props["level"]!!.jsonObject["maximum"]!!.jsonPrimitive.content)
+        val changes = props["change"]!!.jsonObject["enum"] as JsonArray
+        assertEquals(ToolCatalog.VOLUME_CHANGES, changes.map { it.jsonPrimitive.content })
     }
 
     @Test
@@ -136,6 +158,37 @@ class ToolValidatorTest {
     }
 
     @Test
+    fun setVolumeLevelOrChange() {
+        assertEquals(ToolCall.SetVolume(40, null), ok("set_volume", args("level" to 40)))
+        assertEquals(ToolCall.SetVolume(0, null), ok("set_volume", args("level" to 0)))
+        assertEquals(ToolCall.SetVolume(100, null), ok("set_volume", args("level" to 100)))
+        assertEquals(ToolCall.SetVolume(null, "up"), ok("set_volume", args("change" to "up")))
+        assertEquals(ToolCall.SetVolume(null, "unmute"), ok("set_volume", args("change" to "unmute", "level" to null)))
+        assertTrue(err("set_volume", args("level" to 101)).contains("between"))
+        assertTrue(err("set_volume", args("level" to -1)).contains("between"))
+        assertTrue(err("set_volume", args("level" to "50")).contains("integer"))
+        assertTrue(err("set_volume", args("level" to 12.5)).contains("integer"))
+        assertTrue(err("set_volume", args("change" to "louder")).contains("one of"))
+        assertTrue(err("set_volume", args()).contains("exactly one"))
+        assertTrue(err("set_volume", null).contains("exactly one"))
+        assertTrue(err("set_volume", args("level" to 10, "change" to "up")).contains("exactly one"))
+        assertTrue(err("set_volume", args("level" to 10, "stream" to "alarm")).contains("unexpected"))
+    }
+
+    @Test
+    fun volumeMathMapsPercentToStreamIndex() {
+        assertEquals(0, VolumeMath.toIndex(0, 15))
+        assertEquals(15, VolumeMath.toIndex(100, 15))
+        assertEquals(8, VolumeMath.toIndex(50, 15))
+        assertEquals(15, VolumeMath.toIndex(250, 15))
+        assertEquals(0, VolumeMath.toIndex(50, 0))
+        assertEquals(53, VolumeMath.toPercent(8, 15))
+        assertEquals(100, VolumeMath.toPercent(15, 15))
+        assertEquals(0, VolumeMath.toPercent(3, 0))
+        for (p in 0..100) assertTrue(kotlin.math.abs(VolumeMath.toPercent(VolumeMath.toIndex(p, 30), 30) - p) <= 2)
+    }
+
+    @Test
     fun unknownToolsAndNonStringNames() {
         assertTrue(err("send_sms", args("to" to "1")).contains("unknown tool"))
         assertTrue(err("open_app", args("name" to 5)).contains("string"))
@@ -153,6 +206,8 @@ class ToolExecutorTest {
         override suspend fun openUrl(url: String): ToolResult = throw SecurityException("denied")
         override suspend fun recentNotifications(limit: Int, app: String?) = ToolResult.ok("x".repeat(9000)).also { calls += "notif:$limit" }
         override suspend fun phoneStatus() = ToolResult.ok("status")
+        override suspend fun setVolume(level: Int?, change: String?) =
+            ToolResult.ok("volume").also { calls += "volume:${level ?: change}" }
     }
 
     @Test
@@ -190,6 +245,16 @@ class ToolExecutorTest {
         val exec = ToolExecutor(FakeActions()) { true }
         assertEquals(ToolResult.UNCERTAIN, exec.execute("open_app", buildJsonObject { put("name", "Maps") }).status)
         assertEquals(ToolResult.FAILED, exec.execute("open_url", buildJsonObject { put("url", "https://a.b") }).status)
+    }
+
+    @Test
+    fun setVolumeDispatchesOnlyValidCalls() = runTest {
+        val fake = FakeActions()
+        val exec = ToolExecutor(fake) { false }
+        assertEquals(ToolResult.SUCCEEDED, exec.execute("set_volume", buildJsonObject { put("level", 30) }).status)
+        assertEquals(ToolResult.SUCCEEDED, exec.execute("set_volume", buildJsonObject { put("change", "mute") }).status)
+        assertEquals(ToolResult.FAILED, exec.execute("set_volume", buildJsonObject { put("level", 300) }).status)
+        assertEquals(listOf("volume:30", "volume:mute"), fake.calls)
     }
 
     @Test
