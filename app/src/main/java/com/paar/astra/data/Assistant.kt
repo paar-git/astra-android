@@ -58,7 +58,7 @@ class Assistant(private val api: () -> AstraApi?) {
                 }
                 is ApiResult.Failure -> {
                     // A dropped connection mid-run is retried; anything else ends the wait.
-                    if (status.kind != ApiResult.Kind.Network || ++networkErrors > 10) return RunOutcome.Error(status)
+                    if (!status.kind.isConnectivity || ++networkErrors > 10) return RunOutcome.Error(status)
                 }
             }
         }

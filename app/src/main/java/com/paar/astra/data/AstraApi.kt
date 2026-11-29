@@ -239,7 +239,7 @@ class AstraApi(
                 }
             })
         }
-        val response = outcome.getOrElse { return ApiResult.Failure(ApiResult.Kind.Network) }
+        val response = outcome.getOrElse { return diagnose(it, request) }
         return response.use { r ->
             when {
                 r.isSuccessful -> try {
@@ -257,6 +257,23 @@ class AstraApi(
                 r.code == 404 || r.code == 501 -> ApiResult.Failure(ApiResult.Kind.NotAvailable, r.code, errorDetail(r))
                 else -> ApiResult.Failure(ApiResult.Kind.Http, r.code, errorDetail(r))
             }
+        }
+    }
+
+    /**
+     * Turns a failed call into something the owner can fix: no internet, a wrong clock (checked
+     * against the server's own time), or an untrusted certificate.
+     */
+    private suspend fun diagnose(e: Throwable, request: Request): ApiResult.Failure {
+        val kind = NetDiagnosis.classify(e)
+        if (kind != ApiResult.Kind.ClockWrong && kind != ApiResult.Kind.TlsUntrusted) return ApiResult.Failure(kind)
+        val server = withContext(Dispatchers.IO) { NetDiagnosis.serverTime(request.url.host) }
+        val device = System.currentTimeMillis()
+        return when {
+            server != null && NetDiagnosis.clockIsWrong(device, server) ->
+                ApiResult.Failure(ApiResult.Kind.ClockWrong, detail = "$device|$server")
+            kind == ApiResult.Kind.ClockWrong -> ApiResult.Failure(ApiResult.Kind.ClockWrong, detail = "$device|")
+            else -> ApiResult.Failure(ApiResult.Kind.TlsUntrusted, detail = e.javaClass.simpleName)
         }
     }
 

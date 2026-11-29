@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS only, system CAs only (the VPS uses a publicly trusted Let's Encrypt IP certificate). -->
+<!--
+  HTTPS only. The VPS uses a publicly trusted Let's Encrypt IP certificate. Besides the system
+  store, the two Let's Encrypt roots ship with the app: some car head units carry outdated
+  certificate stores (fingerprints checked: ISRG Root X1 96:BC:EC:06..., X2 69:72:9B:8E...).
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
         </trust-anchors>
     </base-config>
 </network-security-config>

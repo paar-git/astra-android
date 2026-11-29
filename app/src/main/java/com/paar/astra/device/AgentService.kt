@@ -216,7 +216,7 @@ class AgentService : Service() {
         // A completion that fails on the network is retried a few times; the lease expiry covers the rest.
         repeat(3) {
             val done = api.completeTask(task.id, CompleteRequest(task.leaseId, result.status, result.message, result.data))
-            if (done is ApiResult.Ok || (done as ApiResult.Failure).kind != ApiResult.Kind.Network) return
+            if (done is ApiResult.Ok || !(done as ApiResult.Failure).kind.isConnectivity) return
             delay(3_000)
         }
     }

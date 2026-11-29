@@ -18,10 +18,19 @@ sealed interface ApiResult<out T> {
         NotAvailable,
         /** Any other HTTP error. */
         Http,
-        /** No connection, DNS, TLS or timeout. */
+        /** Any other connection failure. */
         Network,
+        /** No internet / server unreachable (DNS, refused, timeout). */
+        NoInternet,
+        /** HTTPS failed because this device's date/time is wrong; detail = "deviceMillis|serverMillis". */
+        ClockWrong,
+        /** HTTPS failed: this system doesn't trust the server's certificate. */
+        TlsUntrusted,
         /** The server answered 2xx with a body we could not read. */
-        BadResponse,
+        BadResponse;
+
+        /** Connection problems: retry later rather than give up. */
+        val isConnectivity: Boolean get() = this == Network || this == NoInternet || this == ClockWrong || this == TlsUntrusted
     }
 }
 
