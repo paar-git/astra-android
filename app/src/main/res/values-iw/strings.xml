@@ -29,6 +29,10 @@
     <!-- Errors -->
     <string name="err_not_available">זה עדיין לא זמין בשרת (ממתין לעדכון השרת).</string>
     <string name="err_unauthorized">הטלפון הזה כבר לא מחובר. חבר אותו מחדש בהגדרות.</string>
+    <string name="err_no_internet">אין חיבור לאינטרנט לשרת. חבר את המכשיר ל-Wi-Fi או לנקודה חמה מהטלפון (או בדוק את חבילת הגלישה בסים), ונסה שוב.</string>
+    <string name="err_clock_wrong">התאריך או השעה במכשיר לא נכונים, ולכן החיבור המאובטח נכשל. הגדר תאריך ושעה נכונים (הפעל תאריך ושעה אוטומטיים) ונסה שוב.</string>
+    <string name="err_clock_wrong_dates">השעון במכשיר לא נכון (מוצג %1$s, השעה האמיתית %2$s), ולכן החיבור המאובטח נכשל. הגדר תאריך ושעה בהגדרות המערכת (הפעל שעה אוטומטית) ונסה שוב.</string>
+    <string name="err_tls_untrusted">המערכת לא סומכת על תעודת האבטחה של השרת. עדכן את המערכת אם אפשר, או ספר לאסטרה בוואטסאפ כדי שזה יתוקן.</string>
     <string name="err_network">אין חיבור לשרת. בדוק את החיבור.</string>
     <string name="err_http">שגיאת שרת (%1$d). %2$s</string>
     <string name="err_bad_response">השרת שלח תשובה שלא הצלחתי לקרוא.</string>

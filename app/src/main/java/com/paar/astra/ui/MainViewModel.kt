@@ -72,6 +72,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ApiResult.Kind.NotAvailable -> str(R.string.err_not_available)
         ApiResult.Kind.Unauthorized -> str(R.string.err_unauthorized)
         ApiResult.Kind.Network -> str(R.string.err_network)
+        ApiResult.Kind.NoInternet -> str(R.string.err_no_internet)
+        ApiResult.Kind.TlsUntrusted -> str(R.string.err_tls_untrusted)
+        ApiResult.Kind.ClockWrong -> {
+            val parts = f.detail.orEmpty().split('|')
+            val device = parts.getOrNull(0)?.toLongOrNull()
+            val server = parts.getOrNull(1)?.toLongOrNull()
+            if (device != null && server != null) {
+                str(R.string.err_clock_wrong_dates, com.paar.astra.data.NetDiagnosis.day(device), com.paar.astra.data.NetDiagnosis.day(server))
+            } else {
+                str(R.string.err_clock_wrong)
+            }
+        }
         ApiResult.Kind.BadResponse -> str(R.string.err_bad_response)
         ApiResult.Kind.Http -> str(R.string.err_http, f.code, f.detail.orEmpty())
     }

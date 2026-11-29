@@ -29,6 +29,10 @@
     <string name="err_not_available">This isn\'t available on the server yet (VPS update pending).</string>
     <string name="err_unauthorized">This phone is no longer paired. Pair it again in Settings.</string>
     <string name="err_network">Can\'t reach the server. Check the connection.</string>
+    <string name="err_no_internet">No internet connection to the server. Connect this device to Wi-Fi or a phone hotspot (or check its SIM data), then try again.</string>
+    <string name="err_clock_wrong">This device\'s date or time is wrong, so the secure connection fails. Set the correct date and time (turn on automatic date and time), then try again.</string>
+    <string name="err_clock_wrong_dates">This device\'s clock is wrong (it shows %1$s, the real time is %2$s), so the secure connection fails. Set the date and time in the system settings (turn on automatic time), then try again.</string>
+    <string name="err_tls_untrusted">This system doesn\'t trust the server\'s security certificate. Update the system if possible, or tell Astra on WhatsApp so it can be fixed.</string>
     <string name="err_http">Server error (%1$d). %2$s</string>
     <string name="err_bad_response">The server sent a response I couldn\'t read.</string>
 
