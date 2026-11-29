@@ -22,6 +22,7 @@ import com.paar.astra.graph
 import com.paar.astra.notify.ConvMessage
 import com.paar.astra.notify.Notifications
 import com.paar.astra.tools.AndroidPhoneActions
+import com.paar.astra.tools.AstraControlService
 import com.paar.astra.tools.ToolCatalog
 import com.paar.astra.tools.ToolExecutor
 import com.paar.astra.tools.ToolResult
@@ -64,7 +65,9 @@ class AgentService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        executor = ToolExecutor(AndroidPhoneActions(applicationContext)) { graph.settings.current.readNotifications }
+        executor = ToolExecutor(AndroidPhoneActions(applicationContext), controlEnabled = { AstraControlService.running }) {
+            graph.settings.current.readNotifications
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

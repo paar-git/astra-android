@@ -34,16 +34,25 @@ interface PhoneActions {
     /** Starts saying [text] in Astra's voice; returns once playback has started. */
     suspend fun speak(text: String): ToolResult
     suspend fun webSearch(query: String): ToolResult
+    suspend fun closeApp(name: String): ToolResult
+    /** [action] is one of [ToolCall.GlobalAction.ACTIONS]. */
+    suspend fun globalAction(action: String): ToolResult
+    suspend fun tapText(text: String): ToolResult
+    suspend fun screenText(): ToolResult
+    suspend fun setBrightness(level: Int): ToolResult
 }
 
 class ToolExecutor(
     private val actions: PhoneActions,
+    /** Whether the "Astra control" accessibility service is connected right now. */
+    private val controlEnabled: () -> Boolean = { false },
     private val notificationReadingEnabled: () -> Boolean,
 ) {
     suspend fun execute(tool: String, args: JsonObject?): ToolResult {
         val call = ToolValidator.parse(tool, args).getOrElse {
             return ToolResult.failed("Invalid arguments for $tool: ${it.message}")
         }
+        if (tool in ToolNames.NEEDS_CONTROL && !controlEnabled()) return CONTROL_OFF
         return try {
             dispatch(call).bounded()
         } catch (e: SecurityException) {
@@ -72,5 +81,18 @@ class ToolExecutor(
         is ToolCall.SetVolume -> actions.setVolume(call.level, call.change)
         is ToolCall.Speak -> actions.speak(call.text)
         is ToolCall.WebSearch -> actions.webSearch(call.query)
+        is ToolCall.CloseApp -> actions.closeApp(call.name)
+        is ToolCall.GlobalAction -> actions.globalAction(call.action)
+        is ToolCall.TapText -> actions.tapText(call.text)
+        ToolCall.ScreenText -> actions.screenText()
+        is ToolCall.SetBrightness -> actions.setBrightness(call.level)
+    }
+
+    companion object {
+        /** The message every Astra-control tool returns while the accessibility service is off. */
+        val CONTROL_OFF = ToolResult.failed(
+            "\"Astra control\" is off on this device. The owner must turn it on in Android Settings > Accessibility > Astra control " +
+                "(or Astra > Settings > Phone access > Astra control). Astra can't turn it on herself.",
+        )
     }
 }

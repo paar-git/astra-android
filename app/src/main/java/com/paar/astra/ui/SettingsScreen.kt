@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paar.astra.BuildConfig
 import com.paar.astra.R
+import com.paar.astra.tools.AstraControlService
 import com.paar.astra.tools.AstraNotificationListener
 
 @Composable
@@ -118,6 +119,10 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 R.string.access_notifications_listener, R.string.access_notifications_listener_desc,
                 granted = grants.listener,
             ) { context.startActivitySafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            AccessRow(R.string.access_control, R.string.access_control_desc, granted = grants.control) {
+                // Only opens the system screen: the owner turns "Astra control" on himself.
+                context.startActivitySafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
             AccessRow(R.string.access_overlay, R.string.access_overlay_desc, granted = grants.overlay) {
                 context.startActivitySafely(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
             }
@@ -131,6 +136,9 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 R.string.access_mic, R.string.access_mic_desc,
                 granted = grants.mic,
             ) { context.openAppSettings() }
+            AccessRow(R.string.access_write_settings, R.string.access_write_settings_desc, granted = grants.writeSettings) {
+                context.startActivitySafely(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
+            }
             AccessRow(R.string.access_battery, R.string.access_battery_desc, granted = grants.battery) {
                 context.startActivitySafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
@@ -239,6 +247,8 @@ private data class Grants(
     val notifications: Boolean,
     val mic: Boolean,
     val battery: Boolean,
+    val control: Boolean,
+    val writeSettings: Boolean,
 ) {
     companion object {
         fun read(context: Context): Grants {
@@ -249,6 +259,8 @@ private data class Grants(
                 notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || has(Manifest.permission.POST_NOTIFICATIONS),
                 mic = has(Manifest.permission.RECORD_AUDIO),
                 battery = context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true,
+                control = AstraControlService.isEnabled(context),
+                writeSettings = Settings.System.canWrite(context),
             )
         }
     }

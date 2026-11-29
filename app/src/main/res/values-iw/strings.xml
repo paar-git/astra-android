@@ -114,6 +114,12 @@
     <string name="access_mic_desc">לדיבור בלחיצה.</string>
     <string name="access_battery">אופטימיזציית סוללה</string>
     <string name="access_battery_desc">החרג את אסטרה כדי שהחיבור יישאר פעיל ברקע.</string>
+    <string name="access_control">שליטה של אסטרה (נגישות)</string>
+    <string name="access_control_desc">מאפשר לאסטרה ללחוץ על כפתורים ולסגור אפליקציות בשבילך. הפעל את \"שליטה של אסטרה\" בהגדרות הנגישות.</string>
+    <string name="access_write_settings">שינוי הגדרות מערכת</string>
+    <string name="access_write_settings_desc">מאפשר לאסטרה לשנות את בהירות המסך.</string>
+    <string name="control_service_label">שליטה של אסטרה</string>
+    <string name="control_service_description">מאפשר לאסטרה לסגור אפליקציות, לחזור למסך הבית או אחורה וללחוץ על כפתורים במסך הזה בשבילך כשאתה מבקש ממנה, למשל להפעיל שיר בספוטיפיי או לאשר מסלול בוויז. היא אף פעם לא נוגעת בפקדי הרכב (נהיגה, מיזוג) ולא יכולה להפעיל את זה בעצמה.</string>
     <string name="access_granted">ניתן</string>
     <string name="access_grant">הענק</string>
     <string name="settings_toggles">העדפות</string>
