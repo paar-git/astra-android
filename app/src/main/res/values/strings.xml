@@ -113,6 +113,12 @@
     <string name="access_mic_desc">For push-to-talk.</string>
     <string name="access_battery">Battery optimization</string>
     <string name="access_battery_desc">Exclude Astra so the connection stays up in the background.</string>
+    <string name="access_control">Astra control (Accessibility)</string>
+    <string name="access_control_desc">Lets Astra press buttons and close apps for you. Turn on \"Astra control\" in Accessibility.</string>
+    <string name="access_write_settings">Modify system settings</string>
+    <string name="access_write_settings_desc">Lets Astra change the screen brightness.</string>
+    <string name="control_service_label">Astra control</string>
+    <string name="control_service_description">Lets Astra close apps, go home or back, and press buttons on this screen for you when you ask her, for example to start a song in Spotify or confirm a route in Waze. She never touches vehicle controls (driving, climate) and can\'t turn this on by herself.</string>
     <string name="access_granted">Granted</string>
     <string name="access_grant">Grant</string>
     <string name="settings_toggles">Preferences</string>

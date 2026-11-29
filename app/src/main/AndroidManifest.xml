@@ -15,12 +15,23 @@
     <!-- In-app updates from the owner's VPS: hands a verified APK to the system installer,
          which always asks for confirmation (never a silent install). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- close_app: asks Android to stop an app's background processes after Astra sends it home. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- set_brightness: only after the owner allows "Modify system settings" for Astra. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Package visibility (Android 11+): only what the phone tools and voice features need. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- close_app never closes the launcher. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -127,6 +138,22 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- "Astra control": bound only by the system after the owner turns it on in
+             Settings > Accessibility (Astra never enables it herself). Lets validated tools
+             press buttons, go home/back and close apps on the multimedia system's own UI. -->
+        <service
+            android:name=".tools.AstraControlService"
+            android:exported="true"
+            android:label="@string/control_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/astra_control_service" />
         </service>
 
         <!-- Serves only the verified update APK (cache/updates/) to the system installer. -->

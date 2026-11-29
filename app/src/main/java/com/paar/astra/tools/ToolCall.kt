@@ -22,6 +22,19 @@ sealed interface ToolCall {
     /** Astra says [text] out loud on this device. */
     data class Speak(val text: String) : ToolCall
     data class WebSearch(val query: String) : ToolCall
+    data class CloseApp(val name: String) : ToolCall
+    /** go_home / go_back / show_recents: [action] is one of [ACTIONS]. */
+    data class GlobalAction(val action: String) : ToolCall {
+        companion object {
+            const val HOME = "home"
+            const val BACK = "back"
+            const val RECENTS = "recents"
+            val ACTIONS = listOf(HOME, BACK, RECENTS)
+        }
+    }
+    data class TapText(val text: String) : ToolCall
+    data object ScreenText : ToolCall
+    data class SetBrightness(val level: Int) : ToolCall
 }
 
 class InvalidArgs(message: String) : Exception(message)
@@ -92,6 +105,34 @@ object ToolValidator {
             ToolNames.WEB_SEARCH -> {
                 allowOnly(a, "query")
                 ToolCall.WebSearch(string(a, "query", ToolCatalog.MAX_SEARCH_CHARS, flattenWhitespace = true)!!)
+            }
+            ToolNames.CLOSE_APP -> {
+                allowOnly(a, "name")
+                ToolCall.CloseApp(string(a, "name", 100)!!)
+            }
+            ToolNames.GO_HOME -> {
+                allowOnly(a)
+                ToolCall.GlobalAction(ToolCall.GlobalAction.HOME)
+            }
+            ToolNames.GO_BACK -> {
+                allowOnly(a)
+                ToolCall.GlobalAction(ToolCall.GlobalAction.BACK)
+            }
+            ToolNames.SHOW_RECENTS -> {
+                allowOnly(a)
+                ToolCall.GlobalAction(ToolCall.GlobalAction.RECENTS)
+            }
+            ToolNames.TAP_TEXT -> {
+                allowOnly(a, "text")
+                ToolCall.TapText(string(a, "text", ToolCatalog.MAX_TAP_CHARS, flattenWhitespace = true)!!)
+            }
+            ToolNames.SCREEN_TEXT -> {
+                allowOnly(a)
+                ToolCall.ScreenText
+            }
+            ToolNames.SET_BRIGHTNESS -> {
+                allowOnly(a, "level")
+                ToolCall.SetBrightness(integer(a, "level", 0, 100) ?: throw InvalidArgs("level is required"))
             }
             else -> throw InvalidArgs("unknown tool \"$tool\"")
         }

@@ -42,9 +42,28 @@ class ToolCatalogTest {
     fun expectedToolsAreAdvertised() {
         val names = ToolCatalog.specs(notificationReading = true).map { it.name }.toSet()
         assertEquals(
-            setOf("media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status", "set_volume", "speak", "web_search"),
+            setOf(
+                "media_control", "now_playing", "play_music", "navigate", "open_app", "open_url", "recent_notifications", "phone_status", "set_volume", "speak", "web_search",
+                "close_app", "go_home", "go_back", "show_recents", "tap_text", "screen_text", "set_brightness",
+            ),
             names,
         )
+    }
+
+    @Test
+    fun controlToolSchemas() {
+        val specs = ToolCatalog.specs(false, carUnit = true)
+        for (name in ToolNames.NEEDS_CONTROL) {
+            assertTrue("$name mentions Astra control", specs.first { it.name == name }.description.contains("Astra control"))
+        }
+        val tap = specs.first { it.name == "tap_text" }
+        assertEquals("text", (tap.inputSchema["required"] as JsonArray).single().jsonPrimitive.content)
+        assertTrue(tap.description.contains("never vehicle controls"))
+        assertTrue(specs.first { it.name == "screen_text" }.description.contains("untrusted"))
+        val level = specs.first { it.name == "set_brightness" }.inputSchema["properties"]!!.jsonObject["level"]!!.jsonObject
+        assertEquals("0", level["minimum"]!!.jsonPrimitive.content)
+        assertEquals("100", level["maximum"]!!.jsonPrimitive.content)
+        assertFalse("brightness needs WRITE_SETTINGS, not accessibility", "set_brightness" in ToolNames.NEEDS_CONTROL)
     }
 
     @Test
@@ -240,6 +259,30 @@ class ToolValidatorTest {
     }
 
     @Test
+    fun controlToolsValidation() {
+        assertEquals(ToolCall.CloseApp("Spotify"), ok("close_app", args("name" to " Spotify ")))
+        assertTrue(err("close_app", args()).contains("required"))
+        assertTrue(err("close_app", args("name" to "x".repeat(101))).contains("longer"))
+        assertTrue(err("close_app", args("name" to "a", "force" to true)).contains("unexpected"))
+        assertEquals(ToolCall.GlobalAction("home"), ok("go_home", null))
+        assertEquals(ToolCall.GlobalAction("back"), ok("go_back", JsonObject(emptyMap())))
+        assertEquals(ToolCall.GlobalAction("recents"), ok("show_recents", null))
+        assertTrue(err("go_home", args("x" to 1)).contains("unexpected"))
+        assertEquals(ToolCall.TapText("יאללה"), ok("tap_text", args("text" to "יאללה")))
+        assertEquals(ToolCall.TapText("Play now"), ok("tap_text", args("text" to "Play\nnow")))
+        assertTrue(err("tap_text", args("text" to "")).contains("empty"))
+        assertTrue(err("tap_text", args("text" to "x".repeat(101))).contains("longer"))
+        assertTrue(err("tap_text", args("text" to 3)).contains("string"))
+        assertEquals(ToolCall.ScreenText, ok("screen_text", null))
+        assertTrue(err("screen_text", args("max" to 5)).contains("unexpected"))
+        assertEquals(ToolCall.SetBrightness(0), ok("set_brightness", args("level" to 0)))
+        assertEquals(ToolCall.SetBrightness(100), ok("set_brightness", args("level" to 100)))
+        assertTrue(err("set_brightness", args()).contains("required"))
+        assertTrue(err("set_brightness", args("level" to 101)).contains("between"))
+        assertTrue(err("set_brightness", args("level" to "50")).contains("integer"))
+    }
+
+    @Test
     fun unknownToolsAndNonStringNames() {
         assertTrue(err("send_sms", args("to" to "1")).contains("unknown tool"))
         assertTrue(err("open_app", args("name" to 5)).contains("string"))
@@ -262,6 +305,52 @@ class ToolExecutorTest {
         override suspend fun speak(text: String) =
             ToolResult.ok("speaking", buildJsonObject { put("spoken", true) }).also { calls += "speak:$text" }
         override suspend fun webSearch(query: String) = ToolResult.ok("search").also { calls += "search:$query" }
+        override suspend fun closeApp(name: String) = ToolResult.ok("closed").also { calls += "close:$name" }
+        override suspend fun globalAction(action: String) = ToolResult.ok("global").also { calls += "global:$action" }
+        override suspend fun tapText(text: String) = ToolResult.ok("tapped").also { calls += "tap:$text" }
+        override suspend fun screenText() = ToolResult.ok("screen").also { calls += "screen" }
+        override suspend fun setBrightness(level: Int) = ToolResult.ok("bright").also { calls += "brightness:$level" }
+    }
+
+    @Test
+    fun controlToolsNeedAstraControl() = runTest {
+        val fake = FakeActions()
+        val off = ToolExecutor(fake, controlEnabled = { false }) { true }
+        for ((tool, a) in listOf(
+            "close_app" to buildJsonObject { put("name", "Spotify") },
+            "go_home" to null,
+            "go_back" to null,
+            "show_recents" to null,
+            "tap_text" to buildJsonObject { put("text", "Play") },
+            "screen_text" to null,
+        )) {
+            val r = off.execute(tool, a)
+            assertEquals(tool, ToolResult.FAILED, r.status)
+            assertTrue(tool, r.message.contains("Astra control") && r.message.contains("Accessibility"))
+        }
+        assertTrue("nothing ran while the service is off", fake.calls.isEmpty())
+        // Brightness is governed by "Modify system settings", not by the accessibility service.
+        assertEquals(ToolResult.SUCCEEDED, off.execute("set_brightness", buildJsonObject { put("level", 40) }).status)
+        // Invalid arguments are still reported as such, before the service check.
+        assertTrue(off.execute("tap_text", JsonObject(emptyMap())).message.startsWith("Invalid arguments"))
+
+        val on = ToolExecutor(fake, controlEnabled = { true }) { true }
+        on.execute("close_app", buildJsonObject { put("name", "Waze") })
+        on.execute("go_home", null)
+        on.execute("go_back", null)
+        on.execute("show_recents", null)
+        on.execute("tap_text", buildJsonObject { put("text", "הפעל") })
+        on.execute("screen_text", null)
+        assertEquals(
+            listOf("brightness:40", "close:Waze", "global:home", "global:back", "global:recents", "tap:הפעל", "screen"),
+            fake.calls,
+        )
+    }
+
+    @Test
+    fun controlIsOffByDefault() = runTest {
+        val r = ToolExecutor(FakeActions()) { true }.execute("go_home", null)
+        assertEquals(ToolExecutor.CONTROL_OFF, r)
     }
 
     @Test
