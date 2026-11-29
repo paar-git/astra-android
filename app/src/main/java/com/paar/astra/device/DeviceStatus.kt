@@ -10,6 +10,7 @@ import android.os.BatteryManager
 import com.paar.astra.AstraApp
 import com.paar.astra.BuildConfig
 import com.paar.astra.data.DeviceContext
+import com.paar.astra.graph
 
 /** Snapshot of the phone's state for heartbeats and the phone_status tool. */
 object DeviceStatus {
@@ -57,14 +58,19 @@ object DeviceStatus {
         else -> "unknown"
     }
 
+    /** Android Auto is projecting, or this device *is* the car (head-unit mode). */
+    fun inCar(context: Context): Boolean = CarState.inCar.value || context.graph.settings.current.carUnit
+
     fun context(context: Context): DeviceContext {
         val battery = battery(context)
+        val carUnit = context.graph.settings.current.carUnit
         return DeviceContext(
-            inCar = CarState.inCar.value,
+            inCar = CarState.inCar.value || carUnit,
             foreground = AstraApp.foreground,
             battery = battery.percent,
             charging = battery.charging,
             appVersion = BuildConfig.VERSION_NAME,
+            headUnit = carUnit,
         )
     }
 }

@@ -30,6 +30,7 @@ interface PhoneActions {
     suspend fun openUrl(url: String): ToolResult
     suspend fun recentNotifications(limit: Int, app: String?): ToolResult
     suspend fun phoneStatus(): ToolResult
+    suspend fun setVolume(level: Int?, change: String?): ToolResult
 }
 
 class ToolExecutor(
@@ -65,5 +66,6 @@ class ToolExecutor(
                 actions.recentNotifications(call.limit, call.app)
             }
         ToolCall.PhoneStatus -> actions.phoneStatus()
+        is ToolCall.SetVolume -> actions.setVolume(call.level, call.change)
     }
 }

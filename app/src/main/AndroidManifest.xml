@@ -132,5 +132,23 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Car head units: quick boot and ignition (ACC on) wake broadcasts. Vendors send these
+             without a permission, so the receiver re-checks an explicit allowlist and can only
+             start Astra (StartTriggers). AgentService also listens at runtime, because Android 8+
+             doesn't deliver implicit vendor broadcasts to manifest receivers on every build. -->
+        <receiver
+            android:name=".device.IgnitionReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.ACC_ON" />
+                <action android:name="com.android.action.ACC_ON" />
+                <action android:name="com.fyt.boot.ACCON" />
+                <action android:name="com.microntek.bootcheck" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

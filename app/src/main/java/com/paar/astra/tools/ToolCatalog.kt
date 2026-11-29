@@ -18,6 +18,7 @@ object ToolNames {
     const val OPEN_URL = "open_url"
     const val RECENT_NOTIFICATIONS = "recent_notifications"
     const val PHONE_STATUS = "phone_status"
+    const val SET_VOLUME = "set_volume"
 
     val NAME_PATTERN = Regex("^[a-z_]{1,64}$")
 }
@@ -27,27 +28,34 @@ object ToolCatalog {
     val MUSIC_APPS = listOf("spotify", "youtube_music")
     val NAV_MODES = listOf("driving", "walking")
     val NAV_APPS = listOf("google_maps", "waze")
+    val VOLUME_CHANGES = listOf("up", "down", "mute", "unmute")
     const val MAX_NOTIFICATIONS = 20
 
     /**
      * The catalog sent in every heartbeat. `recent_notifications` is only advertised while the
-     * owner has opted in to notification reading on this phone.
+     * owner has opted in to notification reading on this phone. With [carUnit] the device is
+     * described as the car's multimedia system (standalone head unit) instead of a phone.
      */
-    fun specs(notificationReading: Boolean): List<ToolSpec> = buildList {
+    fun specs(notificationReading: Boolean, carUnit: Boolean = false): List<ToolSpec> = buildList {
+        val on = if (carUnit) "on the car's multimedia system" else "on the phone"
         add(
             ToolSpec(
                 ToolNames.MEDIA_CONTROL,
-                "Control whatever media is playing on the owner's phone (Spotify, YouTube Music, podcasts...), also while driving with Android Auto.",
+                if (carUnit) {
+                    "Control whatever media is playing on the car's multimedia system (radio, Spotify, YouTube Music, podcasts...)."
+                } else {
+                    "Control whatever media is playing on the owner's phone (Spotify, YouTube Music, podcasts...), also while driving with Android Auto."
+                },
                 schema(required = listOf("action")) {
                     enumProperty("action", MEDIA_ACTIONS, "Transport command to send to the active media session.")
                 },
             ),
         )
-        add(ToolSpec(ToolNames.NOW_PLAYING, "Get the title, artist and app of the media currently playing on the phone.", schema {}))
+        add(ToolSpec(ToolNames.NOW_PLAYING, "Get the title, artist and app of the media currently playing $on.", schema {}))
         add(
             ToolSpec(
                 ToolNames.PLAY_MUSIC,
-                "Search and play music on the phone. Defaults to Spotify.",
+                "Search and play music $on. Defaults to Spotify.",
                 schema(required = listOf("query")) {
                     stringProperty("query", "Song, artist, album or playlist to play.", maxLength = 200)
                     enumProperty("app", MUSIC_APPS, "Music app to use (default spotify).")
@@ -57,7 +65,11 @@ object ToolCatalog {
         add(
             ToolSpec(
                 ToolNames.NAVIGATE,
-                "Start turn-by-turn navigation on the phone (shown in the car when Android Auto is connected). Google Maps by default, Waze if asked.",
+                if (carUnit) {
+                    "Start turn-by-turn navigation on the car's multimedia screen. Google Maps by default, Waze if asked."
+                } else {
+                    "Start turn-by-turn navigation on the phone (shown in the car when Android Auto is connected). Google Maps by default, Waze if asked."
+                },
                 schema(required = listOf("destination")) {
                     stringProperty("destination", "Address or place name.", maxLength = 300)
                     enumProperty("mode", NAV_MODES, "Travel mode (default driving).")
@@ -68,7 +80,7 @@ object ToolCatalog {
         add(
             ToolSpec(
                 ToolNames.OPEN_APP,
-                "Open an installed app on the phone by its name.",
+                "Open an installed app $on by its name.",
                 schema(required = listOf("name")) {
                     stringProperty("name", "App label as shown in the launcher, e.g. \"WhatsApp\".", maxLength = 100)
                 },
@@ -77,7 +89,7 @@ object ToolCatalog {
         add(
             ToolSpec(
                 ToolNames.OPEN_URL,
-                "Open an http(s) link on the phone.",
+                "Open an http(s) link $on.",
                 schema(required = listOf("url")) {
                     stringProperty("url", "Absolute http or https URL.", maxLength = 2048)
                 },
@@ -95,7 +107,27 @@ object ToolCatalog {
                 ),
             )
         }
-        add(ToolSpec(ToolNames.PHONE_STATUS, "Battery level, charging, network type, whether the phone is in the car (Android Auto) and ringer mode.", schema {}))
+        add(
+            ToolSpec(
+                ToolNames.SET_VOLUME,
+                "Set the media volume $on: either an absolute level 0-100 or a change (up, down, mute, unmute). Pass exactly one of the two. Returns the new level.",
+                schema {
+                    integerProperty("level", 0, 100, "Absolute media volume in percent.")
+                    enumProperty("change", VOLUME_CHANGES, "Relative change instead of a level.")
+                },
+            ),
+        )
+        add(
+            ToolSpec(
+                ToolNames.PHONE_STATUS,
+                if (carUnit) {
+                    "Status of the car's multimedia system: network type, media volume, and that Astra is running on the car itself."
+                } else {
+                    "Battery level, charging, network type, whether the phone is in the car (Android Auto) and ringer mode."
+                },
+                schema {},
+            ),
+        )
     }
 
     private fun schema(required: List<String> = emptyList(), properties: JsonObjectBuilder.() -> Unit): JsonObject =

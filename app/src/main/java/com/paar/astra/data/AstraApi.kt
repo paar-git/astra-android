@@ -82,6 +82,18 @@ class AstraApi(
         return execute(request, auth = true) { response -> response.body?.bytes() ?: ByteArray(0) }
     }
 
+    /**
+     * Server speech-to-text, for devices without Google speech services (car head units).
+     * [wav] is sent base64-encoded; the response carries the text and its language.
+     */
+    suspend fun transcribe(wav: ByteArray, mime: String = "audio/wav"): ApiResult<Transcription> =
+        post(
+            "api/assistant/transcribe",
+            TranscribeRequest(java.util.Base64.getEncoder().encodeToString(wav), mime),
+            TranscribeRequest.serializer(),
+            Transcription.serializer(),
+        )
+
     suspend fun inbox(after: String?): ApiResult<InboxResponse> {
         val builder = url("api/device/inbox").newBuilder()
         if (!after.isNullOrEmpty()) builder.addQueryParameter("after", after)

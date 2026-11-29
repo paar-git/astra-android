@@ -44,7 +44,6 @@
     <string name="chat_empty">היי, אני אסטרה. איך אני יכולה לעזור לך?</string>
     <string name="chat_history_unavailable">היסטוריית השיחה עדיין לא זמינה בשרת.</string>
     <string name="chat_mic_denied">כדי לדבר צריך הרשאת מיקרופון.</string>
-    <string name="chat_voice_unavailable">זיהוי דיבור לא זמין בטלפון הזה.</string>
     <string name="chat_voice_error">לא שמעתי טוב. נסה שוב.</string>
     <string name="banner_stopped">אסטרה בעצירת חירום. היא לא תבצע פעולות בטלפון עד שתחדש אותה בהגדרות.</string>
     <string name="banner_in_car">ברכב: תשובות קצרות וקוליות.</string>
@@ -144,4 +143,24 @@
     <string name="refresh">רענן</string>
     <string name="loading">טוען…</string>
     <string name="settings_version">גרסה %1$s</string>
+
+    <!-- Car head unit -->
+    <string name="settings_car">רכב</string>
+    <string name="toggle_car_unit">זו מערכת המולטימדיה של הרכב שלי</string>
+    <string name="toggle_car_unit_desc">מסך רכב קולי, זיהוי דיבור בשרת, ואסטרה יודעת שהיא ברכב.</string>
+    <string name="toggle_open_on_start">לפתוח את אסטרה כשהרכב מותנע</string>
+    <string name="toggle_open_on_start_desc">מציג את המסך של אסטרה אחרי שמערכת הרכב נדלקת או מתעוררת.</string>
+    <string name="car_overlay_needed">כדי שאסטרה תיפתח לבד, אשר \"הצגה מעל אפליקציות אחרות\" בגישה לטלפון.</string>
+    <string name="toggle_conversation">מצב שיחה</string>
+    <string name="toggle_conversation_desc">אחרי שאסטרה עונה על שאלה קולית, היא מקשיבה שוב. היא מפסיקה אחרי 6 שניות של שקט.</string>
+    <string name="car_hint">לחץ על הכפתור ודבר עם אסטרה.</string>
+    <string name="car_talk">דבר עם אסטרה</string>
+    <string name="car_back">חזרה</string>
+    <string name="car_status_ready">מוכנה</string>
+    <string name="car_status_listening">מקשיבה…</string>
+    <string name="car_status_thinking">חושבת…</string>
+    <string name="car_status_speaking">מדברת…</string>
+    <string name="car_status_offline">לא מחוברת – מתחברת מחדש</string>
+    <string name="voice_mic_unavailable">לא הצלחתי לפתוח את המיקרופון.</string>
+    <string name="voice_transcribe_unavailable">זיהוי קול עדיין לא זמין בשרת (ממתין לעדכון השרת).</string>
 </resources>

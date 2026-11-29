@@ -137,6 +137,18 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         }
 
         // ---- Preferences ----
+        // ---- Car head unit ----
+        section(R.string.settings_car) {
+            ToggleRow(R.string.toggle_car_unit, R.string.toggle_car_unit_desc, settings.carUnit, vm::setCarUnit)
+            if (settings.carUnit) {
+                ToggleRow(R.string.toggle_open_on_start, R.string.toggle_open_on_start_desc, settings.openOnStart, vm::setOpenOnStart)
+                if (settings.openOnStart && !grants.overlay) {
+                    Text(stringResource(R.string.car_overlay_needed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            ToggleRow(R.string.toggle_conversation, R.string.toggle_conversation_desc, settings.conversationMode, vm::setConversationMode)
+        }
+
         section(R.string.settings_toggles) {
             ToggleRow(R.string.toggle_boot, R.string.toggle_boot_desc, settings.startOnBoot, vm::setStartOnBoot)
             ToggleRow(R.string.toggle_notifications, R.string.toggle_notifications_desc, settings.readNotifications, vm::setReadNotifications)

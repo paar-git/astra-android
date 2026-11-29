@@ -15,6 +15,14 @@ sealed interface RunOutcome {
 object Sources {
     const val ANDROID = "android"
     const val ANDROID_AUTO = "android_auto"
+    const val CAR_UNIT = "car_unit"
+
+    /** The run source: the car's own head unit wins over Android Auto projection. */
+    fun forRun(carUnit: Boolean, androidAuto: Boolean): String = when {
+        carUnit -> CAR_UNIT
+        androidAuto -> ANDROID_AUTO
+        else -> ANDROID
+    }
 }
 
 /** Creates an assistant run and polls it every second until it settles. */

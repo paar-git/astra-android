@@ -1,11 +1,14 @@
 package com.paar.astra.device
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
@@ -31,12 +34,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The phone as an Astra "device", like the PC: heartbeats the tool catalog every 20 s,
@@ -49,6 +55,9 @@ class AgentService : Service() {
     private var scope: CoroutineScope? = null
     private val wake = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var ignitionReceiver: BroadcastReceiver? = null
+    /** Set when connectivity comes back, so a failing loop retries in seconds, not after its backoff. */
+    private val networkReturned = AtomicBoolean(false)
     private lateinit var executor: ToolExecutor
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -85,11 +94,14 @@ class AgentService : Service() {
         scope = s
         AgentStatus.update { it.copy(running = true) }
         registerNetworkCallback()
+        registerIgnitionReceiver()
         s.launch { heartbeatLoop() }
         s.launch { claimLoop() }
         s.launch { inboxLoop() }
         // Entering or leaving the car: heartbeat right away so Astra switches to short voice answers.
         s.launch { CarState.inCar.drop(1).collect { wake.tryEmit(Unit) } }
+        // Car head-unit mode switched: re-describe the device (tools + headUnit context) right away.
+        s.launch { graph.settings.state.map { it.carUnit }.distinctUntilChanged().drop(1).collect { wake.tryEmit(Unit) } }
         s.launch {
             AgentStatus.state.collect { st ->
                 val text = when {
@@ -114,23 +126,34 @@ class AgentService : Service() {
             val api = graph.api() ?: return
             if (!DeviceStatus.isOnline(this)) {
                 AgentStatus.update { it.copy(online = false) }
-                pause(OFFLINE_WAIT_MS)
+                // The network callback wakes us as soon as it's back; this is only a safety net.
+                pause(NO_NETWORK_WAIT_MS)
                 continue
             }
+            val settings = graph.settings.current
             val body = HeartbeatRequest(
-                tools = ToolCatalog.specs(graph.settings.current.readNotifications),
+                tools = ToolCatalog.specs(settings.readNotifications, carUnit = settings.carUnit),
                 context = DeviceStatus.context(this),
             )
             when (val r = api.heartbeat(body)) {
                 is ApiResult.Ok -> {
                     backoff.reset()
+                    networkReturned.set(false)
+                    val wasOffline = !AgentStatus.state.value.online
                     AgentStatus.update { it.copy(online = true, lastSync = System.currentTimeMillis(), endpointMissing = false) }
+                    // Back online: nudge the claim and inbox loops out of their offline/backoff waits.
+                    if (wasOffline) wake.tryEmit(Unit)
                     pause(HEARTBEAT_MS)
                 }
                 is ApiResult.Failure -> {
                     if (r.kind == ApiResult.Kind.Unauthorized) return
                     AgentStatus.update { it.copy(online = false, endpointMissing = r.kind == ApiResult.Kind.NotAvailable) }
-                    pause(if (r.kind == ApiResult.Kind.NotAvailable) OFFLINE_WAIT_MS else backoff.next())
+                    when {
+                        r.kind == ApiResult.Kind.NotAvailable -> pause(OFFLINE_WAIT_MS)
+                        // Connectivity just came back (DNS/captive checks may lag): retry soon, from scratch.
+                        networkReturned.getAndSet(false) -> { backoff.reset(); pause(RETRY_AFTER_NETWORK_MS) }
+                        else -> pause(backoff.next())
+                    }
                 }
             }
         }
@@ -212,7 +235,12 @@ class AgentService : Service() {
     private fun registerNetworkCallback() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { wake.tryEmit(Unit) }
+            override fun onAvailable(network: Network) = networkBack()
+
+            // Fires repeatedly (signal changes), so only act while we still think we're offline.
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (!AgentStatus.state.value.online && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) networkBack()
+            }
         }
         try {
             cm.registerDefaultNetworkCallback(cb)
@@ -222,7 +250,36 @@ class AgentService : Service() {
         }
     }
 
+    private fun networkBack() {
+        networkReturned.set(true)
+        wake.tryEmit(Unit)
+    }
+
+    /**
+     * Ignition / screen-on while the process survives a head unit's deep sleep. Registered at
+     * runtime because Android 8+ may not deliver these implicit broadcasts to the manifest.
+     */
+    private fun registerIgnitionReceiver() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                networkReturned.set(true)
+                wake.tryEmit(Unit)
+                StartTriggers.kind(intent.action)?.let { StartTriggers.openUiIfWanted(context, it) }
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+        StartTriggers.WAKE_ACTIONS.forEach(filter::addAction)
+        try {
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+            ignitionReceiver = receiver
+        } catch (e: RuntimeException) {
+            // Not fatal: the loops reconnect on their own.
+        }
+    }
+
     override fun onDestroy() {
+        ignitionReceiver?.let { r -> try { unregisterReceiver(r) } catch (e: IllegalArgumentException) { /* not registered */ } }
+        ignitionReceiver = null
         networkCallback?.let { cb -> getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
         networkCallback = null
         scope?.cancel()
@@ -237,6 +294,8 @@ class AgentService : Service() {
         private const val INBOX_MS = 30_000L
         private const val RENEW_MS = 30_000L
         private const val OFFLINE_WAIT_MS = 300_000L
+        private const val NO_NETWORK_WAIT_MS = 30_000L
+        private const val RETRY_AFTER_NETWORK_MS = 3_000L
         private const val TOOL_TIMEOUT_MS = 120_000L
 
         fun start(context: Context) {

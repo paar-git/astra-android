@@ -46,6 +46,8 @@ data class DeviceContext(
     val battery: Int,
     val charging: Boolean,
     val appVersion: String,
+    /** This device is the car's own multimedia system (standalone head unit). */
+    val headUnit: Boolean = false,
 )
 
 @Serializable
@@ -109,6 +111,13 @@ data class ChatHistory(val messages: List<ChatMessage> = emptyList())
 
 @Serializable
 data class SpeechRequest(val text: String)
+
+/** Speech-to-text on the server: [audio] is a base64 WAV (16 kHz mono PCM). */
+@Serializable
+data class TranscribeRequest(val audio: String, val mime: String = "audio/wav")
+
+@Serializable
+data class Transcription(val text: String = "", val language: String? = null)
 
 @Serializable
 data class InboxItem(

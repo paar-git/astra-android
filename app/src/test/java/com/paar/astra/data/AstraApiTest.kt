@@ -94,8 +94,49 @@ class AstraApiTest {
         assertEquals("true", context["inCar"]!!.jsonPrimitive.content)
         assertEquals("80", context["battery"]!!.jsonPrimitive.content)
         assertEquals("0.1.1", context["appVersion"]!!.jsonPrimitive.content)
+        assertEquals("false", context["headUnit"]!!.jsonPrimitive.content)
         val first = (body["tools"] as kotlinx.serialization.json.JsonArray)[0].jsonObject
         assertEquals("object", first["inputSchema"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun heartbeatMarksTheCarHeadUnit() = runTest {
+        server.enqueue(json("{}"))
+        val ctx = DeviceContext(inCar = true, foreground = true, battery = 100, charging = true, appVersion = "0.1.1", headUnit = true)
+        api.heartbeat(HeartbeatRequest(com.paar.astra.tools.ToolCatalog.specs(false, carUnit = true), ctx))
+        val context = bodyOf(server.takeRequest())["context"]!!.jsonObject
+        assertEquals("true", context["headUnit"]!!.jsonPrimitive.content)
+        assertEquals("true", context["inCar"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun transcribeSendsBase64WavWithDeviceToken() = runTest {
+        server.enqueue(json("""{"text":"מה מזג האוויר","language":"he"}"""))
+        val wav = com.paar.astra.voice.Wav.encode(ByteArray(320) { it.toByte() })
+        val r = (api.transcribe(wav) as ApiResult.Ok).value
+        assertEquals("מה מזג האוויר", r.text)
+        assertEquals("he", r.language)
+        val req = server.takeRequest()
+        assertEquals("POST", req.method)
+        assertEquals("/api/assistant/transcribe", req.path)
+        assertEquals("Bearer secret-token", req.getHeader("Authorization"))
+        val body = bodyOf(req)
+        assertEquals("audio/wav", body["mime"]!!.jsonPrimitive.content)
+        assertArrayEquals(wav, java.util.Base64.getDecoder().decode(body["audio"]!!.jsonPrimitive.content))
+        assertEquals(setOf("audio", "mime"), body.keys)
+    }
+
+    @Test
+    fun transcribeToleratesMissingFieldsAndReportsErrors() = runTest {
+        server.enqueue(json("""{}"""))
+        server.enqueue(json("{}", 501))
+        server.enqueue(json("{}", 401))
+        val empty = (api.transcribe(ByteArray(44)) as ApiResult.Ok).value
+        assertEquals("", empty.text)
+        assertNull(empty.language)
+        assertEquals(ApiResult.Kind.NotAvailable, (api.transcribe(ByteArray(44)) as ApiResult.Failure).kind)
+        assertEquals(ApiResult.Kind.Unauthorized, (api.transcribe(ByteArray(44)) as ApiResult.Failure).kind)
+        assertEquals(1, unauthorizedCalls)
     }
 
     @Test

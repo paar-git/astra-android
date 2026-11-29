@@ -31,6 +31,27 @@ class AssistantAndUrlTest {
     }
 
     @Test
+    fun runSourcePrefersTheHeadUnit() {
+        assertEquals("car_unit", Sources.forRun(carUnit = true, androidAuto = false))
+        assertEquals("car_unit", Sources.forRun(carUnit = true, androidAuto = true))
+        assertEquals("android_auto", Sources.forRun(carUnit = false, androidAuto = true))
+        assertEquals("android", Sources.forRun(carUnit = false, androidAuto = false))
+    }
+
+    @Test
+    fun carUnitRunSendsCarContext() = runTest {
+        val server = MockWebServer().apply { start() }
+        server.enqueue(MockResponse().setBody("""{"runId":"r-9"}"""))
+        server.enqueue(MockResponse().setBody("""{"status":"completed","reply":"ok"}"""))
+        val api = AstraApi(server.url("/"), { "t" })
+        Assistant { api }.ask("hi", Sources.forRun(carUnit = true, androidAuto = false), inCar = true, pollMs = 1)
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"source\":\"car_unit\""))
+        assertTrue(body, body.contains("\"inCar\":true"))
+        server.shutdown()
+    }
+
+    @Test
     fun askPollsUntilCompleted() = runTest {
         val server = MockWebServer().apply { start() }
         server.enqueue(MockResponse().setBody("""{"runId":"r-7"}"""))
