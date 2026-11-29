@@ -27,6 +27,8 @@ import kotlinx.serialization.json.put
 class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     private val carUnit: Boolean get() = context.graph.settings.current.carUnit
+    /** How results name this device: the owner hears them in the car too. */
+    private val device: String get() = if (carUnit) "the car's multimedia system" else "the phone"
 
     // ---- Media ----
 
@@ -45,13 +47,13 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
     }
 
     private val noAccess = ToolResult.failed(
-        "Media control needs notification access on the phone. The owner must open Astra > Settings > Phone access and allow notification access.",
+        "Media control needs notification access on ${device}. The owner must open Astra > Settings > Phone access and allow notification access.",
     )
 
     override suspend fun mediaControl(action: String): ToolResult {
         sessions() ?: return noAccess
         val controller = activeController()
-            ?: return ToolResult.failed("Nothing is playing on the phone and no media app has an active session.")
+            ?: return ToolResult.failed("Nothing is playing on ${device} and no media app has an active session.")
         val controls = controller.transportControls
         val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
         val sent = when (action) {
@@ -69,7 +71,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     override suspend fun nowPlaying(): ToolResult {
         sessions() ?: return noAccess
-        val controller = activeController() ?: return ToolResult.ok("Nothing is playing on the phone.", buildJsonObject { put("playing", false) })
+        val controller = activeController() ?: return ToolResult.ok("Nothing is playing on ${device}.", buildJsonObject { put("playing", false) })
         val md = controller.metadata
         val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
         val artist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
@@ -104,7 +106,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val pkg = if (app == "youtube_music") PKG_YT_MUSIC else PKG_SPOTIFY
         val label = if (app == "youtube_music") "YouTube Music" else "Spotify"
         if (context.packageManager.getLaunchIntentForPackage(pkg) == null) {
-            return ToolResult.failed("$label isn't installed on the phone.")
+            return ToolResult.failed("$label isn't installed on ${device}.")
         }
         // Best path: the app already has a media session; ask it to search and play in the background.
         sessions()?.firstOrNull { it.packageName == pkg }?.let { controller ->
@@ -130,7 +132,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
     override suspend fun navigate(destination: String, mode: String, app: String): ToolResult {
         val intent = if (app == "waze") {
             if (context.packageManager.getLaunchIntentForPackage(PKG_WAZE) == null) {
-                return ToolResult.failed("Waze isn't installed on the phone.")
+                return ToolResult.failed("Waze isn't installed on ${device}.")
             }
             Intent(Intent.ACTION_VIEW, Uri.parse("waze://?q=" + Uri.encode(destination) + "&navigate=yes")).setPackage(PKG_WAZE)
         } else {
@@ -140,7 +142,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
             }
         }
         if (intent.resolveActivity(context.packageManager) == null) {
-            return ToolResult.failed("No navigation app on the phone can handle this destination.")
+            return ToolResult.failed("No navigation app on ${device} can handle this destination.")
         }
         val where = when {
             carUnit -> " (on the car's screen)"
@@ -170,7 +172,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     override suspend fun openUrl(url: String): ToolResult {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-        if (intent.resolveActivity(context.packageManager) == null) return ToolResult.failed("No browser on the phone can open this link.")
+        if (intent.resolveActivity(context.packageManager) == null) return ToolResult.failed("No browser on ${device} can open this link.")
         return launch(intent, "Open $url")
     }
 
@@ -185,18 +187,18 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
                 context.startActivity(intent)
                 return ToolResult.ok("$description: done$successSuffix.", data)
             } catch (e: ActivityNotFoundException) {
-                return ToolResult.failed("No app on the phone can handle this ($description).")
+                return ToolResult.failed("No app on ${device} can handle this ($description).")
             } catch (e: SecurityException) {
                 // Fall through to the notification path.
             }
         }
         val posted = Notifications.showTapToOpen(context, description, intent)
-        val explanation = "Android does not let apps open screens from the background, so the phone shows a notification \"$description\" that the owner must tap. " +
+        val explanation = "Android does not let apps open screens from the background, so ${device} shows a notification \"$description\" that the owner must tap. " +
             "Granting Astra \"Display over other apps\" lets it open things directly."
         return if (posted) {
             ToolResult.uncertain(explanation, data)
         } else {
-            ToolResult.failed("Couldn't open it: background starts are blocked and Astra's notifications are disabled on the phone.")
+            ToolResult.failed("Couldn't open it: background starts are blocked and Astra's notifications are disabled on ${device}.")
         }
     }
 
@@ -238,7 +240,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     override suspend fun recentNotifications(limit: Int, app: String?): ToolResult {
         if (!AstraNotificationListener.isGranted(context)) {
-            return ToolResult.failed("Notification access isn't granted on the phone. The owner must allow it in Astra > Settings > Phone access.")
+            return ToolResult.failed("Notification access isn't granted on ${device}. The owner must allow it in Astra > Settings > Phone access.")
         }
         val items = NotificationCache.recent(limit, app)
         val data = buildJsonObject {
