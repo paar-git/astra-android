@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { AstraTheme { AstraRoot(vm) } }
+        // A themed surface behind every screen: without it, text on screens that don't draw their
+        // own background (setup) used the default black on the dark window.
+        setContent { AstraTheme { androidx.compose.material3.Surface(Modifier.fillMaxSize()) { AstraRoot(vm) } } }
         if (savedInstanceState == null) handleSearch(intent)
     }
 
@@ -133,7 +135,11 @@ private fun AstraRoot(vm: MainViewModel) {
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
-        if (tab == 0) ChatScreen(vm, modifier) else SettingsScreen(vm, modifier)
+        val update by vm.updates.collectAsStateWithLifecycle()
+        Column(Modifier.padding(padding)) {
+            UpdateBanner(update, onUpdate = vm::installUpdate)
+            val modifier = Modifier.weight(1f)
+            if (tab == 0) ChatScreen(vm, modifier) else SettingsScreen(vm, modifier)
+        }
     }
 }

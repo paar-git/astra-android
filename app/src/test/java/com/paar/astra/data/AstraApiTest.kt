@@ -278,4 +278,90 @@ class AstraApiTest {
         assertTrue(a.stopped)
         assertFalse(server.takeRequest().headers.names().contains("Authorization"))
     }
+
+    // ---- In-app updates ----
+
+    @Test
+    fun latestAndroidReleaseParsesManifestWithDeviceToken() = runTest {
+        val sha = "a".repeat(64)
+        server.enqueue(
+            json("""{"version":"0.1.9","versionCode":9,"file":"astra-android-0.1.9.apk","sha256":"$sha","size":123,"notes":"Car updates"}"""),
+        )
+        val m = (api.latestAndroidRelease() as ApiResult.Ok).value
+        assertEquals(ReleaseManifest("0.1.9", 9, "astra-android-0.1.9.apk", sha, 123, "Car updates"), m)
+        val req = server.takeRequest()
+        assertEquals("GET", req.method)
+        assertEquals("/api/releases/android/latest", req.path)
+        assertEquals("Bearer secret-token", req.getHeader("Authorization"))
+    }
+
+    @Test
+    fun latestAndroidReleaseNothingPublishedIsNotAvailable() = runTest {
+        server.enqueue(json("""{"error":"no release"}""", 404))
+        server.enqueue(json("not json"))
+        assertEquals(ApiResult.Kind.NotAvailable, (api.latestAndroidRelease() as ApiResult.Failure).kind)
+        assertEquals(ApiResult.Kind.BadResponse, (api.latestAndroidRelease() as ApiResult.Failure).kind)
+        assertEquals(0, unauthorizedCalls)
+    }
+
+    @Test
+    fun downloadAndroidReleaseStreamsBytesToFile() = runTest {
+        val apk = ByteArray(200_000) { (it * 31).toByte() }
+        server.enqueue(MockResponse().setHeader("Content-Type", AstraApi.APK_MIME).setBody(okio.Buffer().write(apk)))
+        val dest = java.io.File.createTempFile("astra-download", ".apk")
+        try {
+            var lastProgress = 0L
+            val r = api.downloadAndroidRelease("astra-android-0.1.9.apk", dest) { lastProgress = it }
+            assertEquals(apk.size.toLong(), (r as ApiResult.Ok).value)
+            assertEquals(apk.size.toLong(), lastProgress)
+            assertArrayEquals(apk, dest.readBytes())
+            val req = server.takeRequest()
+            assertEquals("GET", req.method)
+            assertEquals("/api/releases/android/files/astra-android-0.1.9.apk", req.path)
+            assertEquals("Bearer secret-token", req.getHeader("Authorization"))
+            assertEquals(AstraApi.APK_MIME, req.getHeader("Accept"))
+            assertEquals(com.paar.astra.update.UpdateRules.sha256Hex(apk.inputStream()), com.paar.astra.update.UpdateRules.sha256Hex(dest))
+        } finally {
+            dest.delete()
+        }
+    }
+
+    @Test
+    fun downloadAndroidReleaseRefusesBadNamesWithoutRequesting() = runTest {
+        val dest = java.io.File.createTempFile("astra-download", ".apk")
+        try {
+            for (name in listOf("../secrets", "astra-android-0.1.9.apk/../x", "evil.apk")) {
+                assertEquals(ApiResult.Kind.BadResponse, (api.downloadAndroidRelease(name, dest) as ApiResult.Failure).kind)
+            }
+            assertEquals(0, server.requestCount)
+        } finally {
+            dest.delete()
+        }
+    }
+
+    @Test
+    fun downloadAndroidReleaseErrors() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("{}", 401))
+        val dest = java.io.File.createTempFile("astra-download", ".apk")
+        try {
+            val name = "astra-android-0.1.9.apk"
+            assertEquals(ApiResult.Kind.NotAvailable, (api.downloadAndroidRelease(name, dest) as ApiResult.Failure).kind)
+            assertEquals(ApiResult.Kind.Unauthorized, (api.downloadAndroidRelease(name, dest) as ApiResult.Failure).kind)
+            assertEquals(1, unauthorizedCalls)
+        } finally {
+            dest.delete()
+        }
+    }
+
+    @Test
+    fun downloadAndroidReleaseConnectionDropIsNetwork() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        val dest = java.io.File.createTempFile("astra-download", ".apk")
+        try {
+            assertEquals(ApiResult.Kind.Network, (api.downloadAndroidRelease("astra-android-0.1.9.apk", dest) as ApiResult.Failure).kind)
+        } finally {
+            dest.delete()
+        }
+    }
 }

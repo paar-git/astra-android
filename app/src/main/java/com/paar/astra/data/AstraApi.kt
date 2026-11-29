@@ -1,6 +1,9 @@
 package com.paar.astra.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -15,7 +18,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import java.io.File
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
@@ -115,6 +120,46 @@ class AstraApi(
 
     suspend fun activity(limit: Int = 100): ApiResult<ActivityHistory> =
         get(url("api/history").newBuilder().addQueryParameter("limit", limit.toString()).build(), ActivityHistory.serializer())
+
+    // ---- In-app updates (the APKs come from the VPS: the GitHub repo is private) ----
+
+    /** The newest published APK; 404 (= [ApiResult.Kind.NotAvailable]) when nothing is published. */
+    suspend fun latestAndroidRelease(): ApiResult<ReleaseManifest> =
+        get(url("api/releases/android/latest"), ReleaseManifest.serializer())
+
+    /**
+     * Streams the APK [file] into [dest] (overwritten) and returns the bytes written. Only
+     * well-formed release names are requested. [onProgress] gets the bytes so far. Verifying
+     * size and SHA-256 is the caller's job.
+     */
+    suspend fun downloadAndroidRelease(file: String, dest: File, onProgress: (Long) -> Unit = {}): ApiResult<Long> {
+        if (!com.paar.astra.update.UpdateRules.isValidFileName(file)) return ApiResult.Failure(ApiResult.Kind.BadResponse)
+        val request = request(url(listOf("api", "releases", "android", "files", file)), auth = true)
+            .header("Accept", APK_MIME)
+            .get()
+            .build()
+        return withContext(Dispatchers.IO) {
+            val job = coroutineContext[Job]
+            execute(request, auth = true) { response ->
+                val body = response.body ?: throw IOException("empty body")
+                var total = 0L
+                body.byteStream().use { input ->
+                    dest.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            if (job?.isActive == false) throw InterruptedIOException("cancelled")
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            total += n
+                            onProgress(total)
+                        }
+                    }
+                }
+                total
+            }
+        }
+    }
 
     // ---- Plumbing ----
 
@@ -227,6 +272,7 @@ class AstraApi(
 
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()
+        const val APK_MIME = "application/vnd.android.package-archive"
 
         /** Long-poll claims wait 25 s server-side, so the read timeout must exceed that. */
         val defaultClient: OkHttpClient by lazy {

@@ -24,6 +24,7 @@ object Notifications {
 
     const val ID_STATUS = 1
     private const val ID_REPAIR = 2
+    private const val ID_UPDATE = 3
     private var nextActionId = 2000
 
     fun createChannels(context: Context) {
@@ -89,6 +90,21 @@ object Notifications {
                 .build(),
         )
     }
+
+    /** "Astra update available (0.1.x)". Tap opens the app, which has the Update button. Never installs. */
+    fun showUpdateAvailable(context: Context, version: String): Boolean = post(
+        context, ID_UPDATE,
+        NotificationCompat.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_astra)
+            .setContentTitle(context.getString(R.string.update_available_title, version))
+            .setContentText(context.getString(R.string.update_available_body))
+            .setContentIntent(openApp(context))
+            .setOnlyAlertOnce(true)
+            // In the car: no sound for this, it can wait until he's parked.
+            .setSilent(context.graph.settings.current.carUnit)
+            .setAutoCancel(true)
+            .build(),
+    )
 
     /** Fallback when a background activity start is blocked: the owner taps to open it. */
     fun showTapToOpen(context: Context, description: String, intent: Intent): Boolean {

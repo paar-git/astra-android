@@ -8,7 +8,7 @@
 
     <!-- Setup -->
     <string name="setup_title">Connect to Astra</string>
-    <string name="setup_intro">Pair this phone with Astra on your server. A 6-digit code will be sent to your WhatsApp.</string>
+    <string name="setup_intro">Pair this device (car or phone) with Astra on your server. A 6-digit code will be sent to your WhatsApp.</string>
     <string name="setup_server">Server address</string>
     <string name="setup_device_name">Device name</string>
     <string name="setup_send_code">Send code to WhatsApp</string>
@@ -162,4 +162,16 @@
     <string name="car_status_offline">Offline – reconnecting</string>
     <string name="voice_mic_unavailable">I couldn\'t open the microphone.</string>
     <string name="voice_transcribe_unavailable">Voice isn\'t available on the server yet (VPS update pending).</string>
+
+    <!-- In-app updates -->
+    <string name="update_available_title">Astra update available (%1$s)</string>
+    <string name="update_available_body">Tap to open Astra and install it.</string>
+    <string name="update_button">Update to %1$s</string>
+    <string name="update_downloading_start">Downloading the update…</string>
+    <string name="update_downloading">Downloading the update… %1$d%%</string>
+    <string name="update_allow_installs">Allow Astra to install apps, then come back here.</string>
+    <string name="update_installing">Opening the installer…</string>
+    <string name="update_failed_download">Couldn\'t download the update. Tap to try again.</string>
+    <string name="update_failed_mismatch">The download didn\'t match the published release, so I deleted it. Tap to try again.</string>
+    <string name="update_failed_installer">This device has no app installer I can open.</string>
 </resources>

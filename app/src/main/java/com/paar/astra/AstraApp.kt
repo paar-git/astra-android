@@ -17,6 +17,8 @@ import com.paar.astra.device.AgentStatus
 import com.paar.astra.device.CarState
 import com.paar.astra.notify.ConversationStore
 import com.paar.astra.notify.Notifications
+import com.paar.astra.update.UpdateManager
+import com.paar.astra.voice.Announcer
 import com.paar.astra.voice.SpeechSynth
 
 /** Process-wide singletons. Kept deliberately small; no DI framework needed for one module. */
@@ -26,6 +28,8 @@ class Graph(val app: Context) {
     val conversation = ConversationStore(app)
     val speech = SpeechSynth(app) { api() }
     val assistant = Assistant { api() }
+    val announcer = Announcer(app, speech)
+    val updates = UpdateManager(app, { api() })
 
     @Volatile private var cachedApi: Pair<String, AstraApi>? = null
 

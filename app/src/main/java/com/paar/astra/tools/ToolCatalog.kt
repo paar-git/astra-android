@@ -19,6 +19,8 @@ object ToolNames {
     const val RECENT_NOTIFICATIONS = "recent_notifications"
     const val PHONE_STATUS = "phone_status"
     const val SET_VOLUME = "set_volume"
+    const val SPEAK = "speak"
+    const val WEB_SEARCH = "web_search"
 
     val NAME_PATTERN = Regex("^[a-z_]{1,64}$")
 }
@@ -30,6 +32,8 @@ object ToolCatalog {
     val NAV_APPS = listOf("google_maps", "waze")
     val VOLUME_CHANGES = listOf("up", "down", "mute", "unmute")
     const val MAX_NOTIFICATIONS = 20
+    const val MAX_SPEAK_CHARS = 600
+    const val MAX_SEARCH_CHARS = 300
 
     /**
      * The catalog sent in every heartbeat. `recent_notifications` is only advertised while the
@@ -114,6 +118,24 @@ object ToolCatalog {
                 schema {
                     integerProperty("level", 0, 100, "Absolute media volume in percent.")
                     enumProperty("change", VOLUME_CHANGES, "Relative change instead of a level.")
+                },
+            ),
+        )
+        add(
+            ToolSpec(
+                ToolNames.SPEAK,
+                "Say something out loud on the car's multimedia system (or phone) in Astra's voice, e.g. when the owner asks on WhatsApp to talk to him in the car or to announce what's playing.",
+                schema(required = listOf("text")) {
+                    stringProperty("text", "What Astra says, in the owner's language.", maxLength = MAX_SPEAK_CHARS)
+                },
+            ),
+        )
+        add(
+            ToolSpec(
+                ToolNames.WEB_SEARCH,
+                "Open a Google search for the query $on, so the owner sees the results on the screen.",
+                schema(required = listOf("query")) {
+                    stringProperty("query", "What to search for.", maxLength = MAX_SEARCH_CHARS)
                 },
             ),
         )
