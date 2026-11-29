@@ -9,7 +9,7 @@
 
     <!-- Setup -->
     <string name="setup_title">חיבור לאסטרה</string>
-    <string name="setup_intro">חבר את הטלפון הזה לאסטרה בשרת שלך. קוד בן 6 ספרות יישלח לוואטסאפ שלך.</string>
+    <string name="setup_intro">חבר את המכשיר הזה (רכב או טלפון) לאסטרה בשרת שלך. קוד בן 6 ספרות יישלח לוואטסאפ שלך.</string>
     <string name="setup_server">כתובת השרת</string>
     <string name="setup_device_name">שם המכשיר</string>
     <string name="setup_send_code">שלח קוד לוואטסאפ</string>

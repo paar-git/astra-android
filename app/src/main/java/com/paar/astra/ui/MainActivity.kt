@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { AstraTheme { AstraRoot(vm) } }
+        // A themed surface behind every screen: without it, text on screens that don't draw their
+        // own background (setup) used the default black on the dark window.
+        setContent { AstraTheme { androidx.compose.material3.Surface(Modifier.fillMaxSize()) { AstraRoot(vm) } } }
         if (savedInstanceState == null) handleSearch(intent)
     }
 
