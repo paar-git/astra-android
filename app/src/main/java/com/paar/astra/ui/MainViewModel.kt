@@ -175,6 +175,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val micStop = AtomicBoolean(false)
     /** The current listening uses the microphone + server transcription (not SpeechRecognizer). */
     private var serverListening = false
+    /** The server said it has no speech recognition; use the phone's own from now on. */
+    private var serverSttUnavailable = false
     private var nextId = 0L
     private val player = SpeechPlayer()
     private val focus = AudioFocus(app)
@@ -337,15 +339,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Starts listening. Car mode always records from the microphone and transcribes on the server
-     * (head units rarely have Google speech services); elsewhere SpeechRecognizer is used when the
-     * device has it. [auto] = conversation mode re-listening: silence just ends it quietly.
+     * Starts listening: records from the microphone and transcribes on the server with ElevenLabs
+     * Scribe, which understands Hebrew, English and a mix far better than the phone's recognizer.
+     * The phone's SpeechRecognizer is only used when the server can't transcribe.
+     * [auto] = conversation mode re-listening: silence just ends it quietly.
      */
     fun startListening(auto: Boolean = false) {
         if (listening || transcribing) return
         stopSpeaking()
         chatNotice = null
-        if (!g.settings.current.carUnit && voice.available) {
+        if (!g.settings.current.carUnit && voice.available && serverSttUnavailable) {
             serverListening = false
             voice.start()
             return
@@ -382,6 +385,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         is ApiResult.Failure -> {
                             voiceTurn = false
+                            if (r.kind == ApiResult.Kind.NotAvailable) serverSttUnavailable = true
                             chatNotice = if (r.kind == ApiResult.Kind.NotAvailable) str(R.string.voice_transcribe_unavailable) else describe(r)
                         }
                     }
