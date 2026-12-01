@@ -46,6 +46,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.paar.astra.data.AccountProvider
+import com.paar.astra.data.Integration
 import com.paar.astra.BuildConfig
 import com.paar.astra.R
 import com.paar.astra.tools.AstraControlService
@@ -165,18 +171,18 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
         // ---- Connected accounts ----
         section(R.string.settings_accounts) {
-            Text(stringResource(R.string.accounts_pc_note), style = MaterialTheme.typography.bodySmall)
-            LoadableList(vm.integrations, R.string.accounts_empty) { acc ->
-                val status = when (acc.status) {
-                    "connected" -> stringResource(R.string.status_connected)
-                    "reauth_required" -> stringResource(R.string.status_reauth)
-                    else -> stringResource(R.string.status_error)
-                }
-                val color = if (acc.status == "connected") ResumeGreen else MaterialTheme.colorScheme.error
-                Column {
-                    Text(acc.provider.replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.SemiBold)
-                    acc.account?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    Text(status, color = color, style = MaterialTheme.typography.bodySmall)
+            vm.accountsNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }
+            when (val v = vm.accounts) {
+                is Loadable.Loading -> Text(stringResource(R.string.loading), style = MaterialTheme.typography.bodySmall)
+                is Loadable.Failed -> Text(v.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                is Loadable.Ready -> {
+                    val open: (String) -> Unit = { url ->
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                    v.value.providers.filter { it.kind == "oauth" }.forEachIndexed { index, p ->
+                        if (index > 0) HorizontalDivider()
+                        ProviderBlock(p, v.value.accounts.filter { it.provider == p.id }, vm, open)
+                    }
                 }
             }
         }
@@ -332,5 +338,67 @@ private fun Context.openAppSettings() {
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: android.content.ActivityNotFoundException) {
         // No settings app: nothing else to do.
+    }
+}
+
+@Composable
+private fun ProviderBlock(p: AccountProvider, accounts: List<Integration>, vm: MainViewModel, open: (String) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    var showSetup by remember { mutableStateOf(false) }
+    var clientId by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    val busy = vm.connecting != null
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(p.label, fontWeight = FontWeight.SemiBold)
+        accounts.forEach { acc ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(acc.account.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                    val ok = acc.status == "connected"
+                    Text(
+                        stringResource(if (ok) R.string.status_connected else if (acc.status == "reauth_required") R.string.status_reauth else R.string.status_error),
+                        color = if (ok) ResumeGreen else MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (acc.id.isNotBlank()) TextButton(onClick = { vm.disconnectAccount(acc.id) }) { Text(stringResource(R.string.accounts_disconnect)) }
+            }
+        }
+        if (p.appConfigured) {
+            Button(onClick = { vm.connectAccount(p.id, open) }, enabled = !busy) {
+                Text(
+                    if (vm.connecting == p.id) stringResource(R.string.accounts_waiting)
+                    else stringResource(if (accounts.isEmpty()) R.string.accounts_connect else R.string.accounts_add, p.shortName),
+                )
+            }
+        } else if (!showSetup) {
+            Text(stringResource(R.string.accounts_setup_needed), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { showSetup = true }) { Text(stringResource(R.string.accounts_setup, p.shortName)) }
+        } else {
+            val guide = p.setup
+            guide?.steps?.forEachIndexed { i, step -> Text("${i + 1}. $step", style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                guide?.console?.let { page -> OutlinedButton(onClick = { open(page) }) { Text(stringResource(R.string.accounts_open_page)) } }
+                guide?.redirectUri?.let { link ->
+                    OutlinedButton(onClick = { clipboard.setText(AnnotatedString(link)) }) { Text(stringResource(R.string.accounts_copy_link)) }
+                }
+            }
+            guide?.redirectUri?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            OutlinedTextField(clientId, { clientId = it }, label = { Text(stringResource(R.string.accounts_client_id)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            val needsSecret = guide?.needsSecret != false
+            if (needsSecret) {
+                OutlinedTextField(
+                    secret, { secret = it },
+                    label = { Text(stringResource(R.string.accounts_client_secret)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Button(
+                onClick = { vm.saveAppAndConnect(p.id, clientId, secret, open) },
+                enabled = !busy && clientId.isNotBlank() && (!needsSecret || secret.isNotBlank()),
+            ) { Text(stringResource(R.string.accounts_save_connect)) }
+        }
     }
 }

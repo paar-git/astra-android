@@ -240,6 +240,46 @@ class AstraApiTest {
     }
 
     @Test
+    fun connectStartsOnTheServerAndPollsItsOwnSignIn() = runTest {
+        server.enqueue(json("""{"configured":true,"providers":[{"id":"spotify","label":"Spotify (music and playback)","kind":"oauth","appConfigured":false,
+            "setup":{"console":"https://developer.spotify.com/dashboard/create","needsSecret":true,"steps":["Create app"],"redirectUri":"https://h/oauth/callback/spotify"}}],
+            "accounts":[{"id":"a-1","provider":"spotify","account":"me@x.com","status":"connected","scopes":[]}]}"""))
+        val view = (api.integrationsView() as ApiResult.Ok).value
+        assertEquals("Spotify", view.providers.single().shortName)
+        assertEquals("https://h/oauth/callback/spotify", view.providers.single().setup!!.redirectUri)
+        assertEquals("a-1", view.accounts.single().id)
+
+        server.enqueue(json("{}"))
+        assertTrue(api.saveAppCodes("spotify", " id ", " secret ") is ApiResult.Ok)
+        server.takeRequest()
+        val put = server.takeRequest()
+        assertEquals("PUT", put.method)
+        assertEquals("/api/integrations/apps/spotify", put.path)
+        val codes = bodyOf(put)
+        assertEquals("id", codes["clientId"]!!.jsonPrimitive.content)
+        assertEquals("secret", codes["clientSecret"]!!.jsonPrimitive.content)
+
+        server.enqueue(json("""{"url":"https://accounts.spotify.com/authorize?x=1","state":"st-123","expiresInSeconds":600}"""))
+        val started = (api.startSignIn("spotify") as ApiResult.Ok).value
+        assertEquals("st-123", started.state)
+        val start = server.takeRequest()
+        assertEquals("POST", start.method)
+        assertEquals("/api/integrations/start/spotify", start.path)
+        assertEquals("Bearer secret-token", start.getHeader("Authorization"))
+
+        server.enqueue(json("""{"provider":"spotify","status":"done","account":"me@x.com","error":null}"""))
+        val status = (api.signInStatus("st/../x") as ApiResult.Ok).value
+        assertEquals("done", status.status)
+        assertEquals("/api/integrations/pending/st%2F..%2Fx", server.takeRequest().path)
+
+        server.enqueue(json("{}"))
+        assertTrue(api.disconnectAccount("a-1") is ApiResult.Ok)
+        val del = server.takeRequest()
+        assertEquals("DELETE", del.method)
+        assertEquals("/api/integrations/accounts/a-1", del.path)
+    }
+
+    @Test
     fun listsAcceptArrayOrWrappedObject() = runTest {
         server.enqueue(json("""[{"provider":"google","account":"me@example.com","status":"connected"}]"""))
         server.enqueue(json("""{"devices":[{"id":"d","kind":"android","name":"Phone","online":true}]}"""))
