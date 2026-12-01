@@ -115,6 +115,24 @@ class AstraApi(
     suspend fun integrations(): ApiResult<List<Integration>> =
         getList(url("api/integrations"), Integration.serializer(), listOf("integrations", "accounts", "items"))
 
+    /** Services that can be connected, their one-time setup, and the connected accounts. */
+    suspend fun integrationsView(): ApiResult<IntegrationsView> =
+        get(url("api/integrations"), IntegrationsView.serializer())
+
+    /** Starts "Connect": the server returns the provider page to open and a sign-in id. */
+    suspend fun startSignIn(provider: String): ApiResult<SignInStart> =
+        post(listOf("api", "integrations", "start", provider), JsonObject(emptyMap()), JsonObject.serializer(), SignInStart.serializer())
+
+    /** pending / working / done / error / expired. */
+    suspend fun signInStatus(state: String): ApiResult<SignInStatus> =
+        get(url(listOf("api", "integrations", "pending", state)), SignInStatus.serializer())
+
+    suspend fun saveAppCodes(provider: String, clientId: String, clientSecret: String): ApiResult<Unit> =
+        send("PUT", listOf("api", "integrations", "apps", provider), AstraJson.encodeToString(AppCodes.serializer(), AppCodes(clientId.trim(), clientSecret.trim())))
+
+    suspend fun disconnectAccount(id: String): ApiResult<Unit> =
+        send("DELETE", listOf("api", "integrations", "accounts", id), null)
+
     suspend fun devices(): ApiResult<List<DeviceSummary>> =
         getList(url("api/devices"), DeviceSummary.serializer(), listOf("devices", "items"))
 
@@ -202,6 +220,11 @@ class AstraApi(
             val text = response.body?.string().orEmpty()
             if (responseSerializer == null) Unit as T else AstraJson.decodeFromString(responseSerializer, text)
         }
+    }
+
+    private suspend fun send(method: String, segments: List<String>, json: String?): ApiResult<Unit> {
+        val request = request(url(segments), auth = true).method(method, json?.toRequestBody(JSON)).build()
+        return execute(request, auth = true) { }
     }
 
     private suspend fun <T> get(url: HttpUrl, serializer: KSerializer<T>): ApiResult<T> {

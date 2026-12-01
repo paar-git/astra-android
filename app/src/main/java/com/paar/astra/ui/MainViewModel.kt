@@ -17,6 +17,8 @@ import com.paar.astra.data.Autonomy
 import com.paar.astra.data.BaseUrls
 import com.paar.astra.data.DeviceSummary
 import com.paar.astra.data.Integration
+import com.paar.astra.data.IntegrationsView
+import com.paar.astra.data.AstraApi
 import com.paar.astra.data.RunOutcome
 import com.paar.astra.data.map
 import com.paar.astra.data.Sources
@@ -35,6 +37,7 @@ import com.paar.astra.voice.VoiceInput
 import com.paar.astra.voice.Wav
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -42,6 +45,8 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class ChatLine(val id: Long, val fromAstra: Boolean, val text: String, val error: Boolean = false)
+
+private const val SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000L
 
 sealed interface Loadable<out T> {
     data object Loading : Loadable<Nothing>
@@ -428,6 +433,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var integrations by mutableStateOf<Loadable<List<Integration>>>(Loadable.Loading)
         private set
+    /** Services to connect and their accounts (Settings > Connected accounts). */
+    var accounts by mutableStateOf<Loadable<IntegrationsView>>(Loadable.Loading)
+        private set
+    /** The service whose sign-in is in progress, if any. */
+    var connecting by mutableStateOf<String?>(null)
+        private set
+    var accountsNote by mutableStateOf<String?>(null)
+        private set
     var devices by mutableStateOf<Loadable<List<DeviceSummary>>>(Loadable.Loading)
         private set
     var activity by mutableStateOf<Loadable<List<ActivityItem>>>(Loadable.Loading)
@@ -445,13 +458,76 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val a = async { api.autonomy() }
             val i = async { api.integrations() }
+            val v = async { api.integrationsView() }
             val d = async { api.devices() }
             val h = async { api.activity(100) }
             autonomy = a.await().toLoadable()
             integrations = i.await().toLoadable()
+            accounts = v.await().toLoadable()
             devices = d.await().toLoadable()
             activity = h.await().map { it.items }.toLoadable()
         }
+    }
+
+    /** Connect: open the provider's sign-in page, then wait for the server to finish it. */
+    fun connectAccount(provider: String, open: (String) -> Unit) {
+        val api = g.api() ?: return
+        if (connecting != null) return
+        connecting = provider
+        accountsNote = null
+        viewModelScope.launch {
+            accountsNote = signIn(api, provider, open)
+            connecting = null
+            refreshOwner()
+        }
+    }
+
+    /** Saves the app codes from the one-time setup, then goes straight to sign-in. */
+    fun saveAppAndConnect(provider: String, clientId: String, clientSecret: String, open: (String) -> Unit) {
+        val api = g.api() ?: return
+        if (connecting != null) return
+        connecting = provider
+        accountsNote = null
+        viewModelScope.launch {
+            accountsNote = when (val r = api.saveAppCodes(provider, clientId, clientSecret)) {
+                is ApiResult.Failure -> describe(r)
+                is ApiResult.Ok -> signIn(api, provider, open)
+            }
+            connecting = null
+            refreshOwner()
+        }
+    }
+
+    fun disconnectAccount(id: String) {
+        val api = g.api() ?: return
+        viewModelScope.launch {
+            accountsNote = when (val r = api.disconnectAccount(id)) {
+                is ApiResult.Failure -> describe(r)
+                is ApiResult.Ok -> str(R.string.accounts_disconnected)
+            }
+            refreshOwner()
+        }
+    }
+
+    private suspend fun signIn(api: AstraApi, provider: String, open: (String) -> Unit): String {
+        val started = when (val r = api.startSignIn(provider)) {
+            is ApiResult.Failure -> return describe(r)
+            is ApiResult.Ok -> r.value
+        }
+        if (!started.url.startsWith("https://") || started.state.isBlank()) return str(R.string.accounts_failed)
+        open(started.url)
+        val deadline = System.currentTimeMillis() + SIGN_IN_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            delay(2000)
+            // A dropped poll (network blip while in the browser) is retried until the deadline.
+            val status = (api.signInStatus(started.state) as? ApiResult.Ok)?.value ?: continue
+            when (status.status) {
+                "done" -> return str(R.string.accounts_connected, status.account.orEmpty())
+                "error" -> return status.error ?: str(R.string.accounts_failed)
+                "expired" -> return str(R.string.accounts_timeout)
+            }
+        }
+        return str(R.string.accounts_timeout)
     }
 
     fun setEmergencyStop(stopped: Boolean) {

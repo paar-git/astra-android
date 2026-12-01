@@ -141,10 +141,47 @@ data class StopRequest(val stopped: Boolean)
 
 @Serializable
 data class Integration(
+    val id: String = "",
     val provider: String = "",
     val account: String? = null,
     val status: String = "",
 )
+
+/** One-time registration of a service's sign-in app (steps, developer page, exact link). */
+@Serializable
+data class SetupGuide(
+    val console: String? = null,
+    val needsSecret: Boolean = true,
+    val steps: List<String> = emptyList(),
+    val redirectUri: String? = null,
+)
+
+@Serializable
+data class AccountProvider(
+    val id: String = "",
+    val label: String = "",
+    val kind: String = "oauth",
+    val appConfigured: Boolean = false,
+    val setup: SetupGuide? = null,
+) {
+    /** "Google (Gmail, Calendar, Drive)" -> "Google". */
+    val shortName: String get() = label.substringBefore(" (").ifBlank { id }
+}
+
+@Serializable
+data class IntegrationsView(
+    val providers: List<AccountProvider> = emptyList(),
+    val accounts: List<Integration> = emptyList(),
+)
+
+@Serializable
+data class AppCodes(val clientId: String, val clientSecret: String)
+
+@Serializable
+data class SignInStart(val url: String = "", val state: String = "")
+
+@Serializable
+data class SignInStatus(val status: String = "", val account: String? = null, val error: String? = null)
 
 @Serializable
 data class DeviceSummary(
