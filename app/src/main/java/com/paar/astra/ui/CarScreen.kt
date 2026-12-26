@@ -64,7 +64,7 @@ private val CarOffline = Color(0xFFFF8A65)
 
 /**
  * The voice-first screen used as the main screen on a car head unit: one huge button, one status
- * line, Astra's last reply in at most three lines. Nothing to read at length; everything is spoken.
+ * line, VOID's last reply in at most three lines. Nothing to read at length; everything is spoken.
  */
 @Composable
 fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
@@ -135,7 +135,7 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
                 ReplyText(reply, TextAlign.Center)
             }
         }
-        // A newer Astra on the VPS: one small line, never spoken while driving.
+        // A newer VOID on the VPS: one small line, never spoken while driving.
         CarUpdateLine(update, CarDim, onUpdate = vm::installUpdate, modifier = Modifier.align(Alignment.TopStart).padding(end = 56.dp))
         IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.nav_settings), tint = CarDim)
@@ -151,7 +151,7 @@ private fun MicButton(status: CarStatus, size: Dp, onTap: () -> Unit) {
         CarStatus.THINKING, CarStatus.SPEAKING -> CarBusy
         else -> CarIdle
     }
-    // The only animation: a gentle pulse while Astra is listening.
+    // The only animation: a gentle pulse while VOID is listening.
     val pulse = if (status == CarStatus.LISTENING) {
         val t = rememberInfiniteTransition(label = "listen")
         val s by t.animateFloat(1f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse")

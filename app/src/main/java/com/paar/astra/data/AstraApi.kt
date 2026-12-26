@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /**
- * Client for the Astra VPS queue API. Never logs requests, headers or tokens.
+ * Client for the VOID VPS queue API. Never logs requests, headers or tokens.
  *
  * @param tokenProvider returns the device token (null before pairing).
  * @param onUnauthorized called when an authenticated call gets 401/403 (token revoked).
@@ -77,7 +77,7 @@ class AstraApi(
     suspend fun chatHistory(limit: Int = 50): ApiResult<ChatHistory> =
         get(url("api/assistant/history").newBuilder().addQueryParameter("limit", limit.toString()).build(), ChatHistory.serializer())
 
-    /** Astra's voice as MP3 bytes. 501/404 = not configured: the caller falls back to on-device TTS. */
+    /** VOID's voice as MP3 bytes. 501/404 = not configured: the caller falls back to on-device TTS. */
     suspend fun speech(text: String): ApiResult<ByteArray> {
         val body = AstraJson.encodeToString(SpeechRequest.serializer(), SpeechRequest(text))
         val request = request(url("api/assistant/speech"), auth = true)

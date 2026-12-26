@@ -20,9 +20,9 @@ data class SettingsSnapshot(
     val spokenReplies: Boolean,
     /** Running standalone on the car's multimedia system (head unit), not on a phone. */
     val carUnit: Boolean,
-    /** Car mode: bring Astra's screen up when the car starts. */
+    /** Car mode: bring VOID's screen up when the car starts. */
     val openOnStart: Boolean,
-    /** After Astra answers a spoken question, listen again automatically. */
+    /** After VOID answers a spoken question, listen again automatically. */
     val conversationMode: Boolean,
 )
 
@@ -48,7 +48,7 @@ class AppSettings(context: Context) {
         paired = prefs.getBoolean(K_PAIRED, false),
         needsRepair = prefs.getBoolean(K_NEEDS_REPAIR, false),
         serviceEnabled = prefs.getBoolean(K_SERVICE, true),
-        // On by default: after a restart Astra reconnects by herself (owner request 2026-11-29).
+        // On by default: after a restart VOID reconnects by himself (owner request 2026-11-29).
         startOnBoot = prefs.getBoolean(K_BOOT, true),
         readNotifications = prefs.getBoolean(K_READ_NOTIFICATIONS, false),
         spokenReplies = prefs.getBoolean(K_SPOKEN, true),

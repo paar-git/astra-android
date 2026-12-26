@@ -91,7 +91,7 @@ object Notifications {
         )
     }
 
-    /** "Astra update available (0.1.x)". Tap opens the app, which has the Update button. Never installs. */
+    /** "VOID update available (0.1.x)". Tap opens the app, which has the Update button. Never installs. */
     fun showUpdateAvailable(context: Context, version: String): Boolean = post(
         context, ID_UPDATE,
         NotificationCompat.Builder(context, CHANNEL_ALERTS)
@@ -124,7 +124,7 @@ object Notifications {
         )
     }
 
-    /** Adds a message to the Astra conversation and (re)posts the car-compatible notification. */
+    /** Adds a message to the VOID conversation and (re)posts the car-compatible notification. */
     fun postConversation(context: Context, message: ConvMessage, alert: Boolean): Boolean {
         val messages = context.graph.conversation.add(message)
         return post(context, MessagingNotificationBuilder.NOTIFICATION_ID, MessagingNotificationBuilder.build(context, messages, alert))

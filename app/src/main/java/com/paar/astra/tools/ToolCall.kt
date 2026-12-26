@@ -19,7 +19,7 @@ sealed interface ToolCall {
     data object PhoneStatus : ToolCall
     /** Exactly one of [level] (0-100) or [change] is set. */
     data class SetVolume(val level: Int?, val change: String?) : ToolCall
-    /** Astra says [text] out loud on this device. */
+    /** VOID says [text] out loud on this device. */
     data class Speak(val text: String) : ToolCall
     data class WebSearch(val query: String) : ToolCall
     data class CloseApp(val name: String) : ToolCall

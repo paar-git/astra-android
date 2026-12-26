@@ -6,7 +6,7 @@ import android.content.Intent
 
 /**
  * Boot / app update (system-protected broadcasts). Starts the device service if the owner
- * opted in and, on a car head unit, opens Astra's screen.
+ * opted in and, on a car head unit, opens VOID's screen.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -16,7 +16,7 @@ class BootReceiver : BroadcastReceiver() {
 
 /**
  * Head-unit quick boot and ignition (ACC on) broadcasts, which vendors send without a
- * permission. Filtered to [StartTriggers.WAKE_ACTIONS]; all it can do is start Astra.
+ * permission. Filtered to [StartTriggers.WAKE_ACTIONS]; all it can do is start VOID.
  */
 class IgnitionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

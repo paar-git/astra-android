@@ -94,7 +94,7 @@ object MicCapture {
         return null
     }
 
-    /** A short beep so the driver knows Astra is listening without looking at the screen. */
+    /** A short beep so the driver knows VOID is listening without looking at the screen. */
     private suspend fun earcon() {
         val tone = try { ToneGenerator(AudioManager.STREAM_MUSIC, 60) } catch (e: RuntimeException) { return }
         try {

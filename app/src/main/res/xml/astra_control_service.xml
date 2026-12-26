@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Astra control" (AstraControlService). It acts only when a validated tool asks. -->
+<!-- "VOID control" (AstraControlService). It acts only when a validated tool asks. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"

@@ -46,7 +46,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The phone as an Astra "device", like the PC: heartbeats the tool catalog every 20 s,
+ * The phone as a VOID "device", like the PC: heartbeats the tool catalog every 20 s,
  * long-polls the task queue, runs phone tools, and polls the inbox every 30 s.
  *
  * Foreground service type `specialUse`: it must stay connected for hours (dataSync is capped at
@@ -102,7 +102,7 @@ class AgentService : Service() {
         s.launch { claimLoop() }
         s.launch { inboxLoop() }
         s.launch { updateLoop() }
-        // Entering or leaving the car: heartbeat right away so Astra switches to short voice answers.
+        // Entering or leaving the car: heartbeat right away so VOID switches to short voice answers.
         s.launch { CarState.inCar.drop(1).collect { wake.tryEmit(Unit) } }
         // Car head-unit mode switched: re-describe the device (tools + headUnit context) right away.
         s.launch { graph.settings.state.map { it.carUnit }.distinctUntilChanged().drop(1).collect { wake.tryEmit(Unit) } }
@@ -329,7 +329,7 @@ class AgentService : Service() {
             context.stopService(Intent(context, AgentService::class.java))
         }
 
-        /** Fetches new inbox items and posts each into the Astra conversation notification. */
+        /** Fetches new inbox items and posts each into the VOID conversation notification. */
         suspend fun pollInbox(context: Context, api: com.paar.astra.data.AstraApi) {
             val settings = context.graph.settings
             when (val r = api.inbox(settings.inboxCursor)) {

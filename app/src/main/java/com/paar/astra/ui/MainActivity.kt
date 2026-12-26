@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         handleSearch(intent)
     }
 
-    /** "Play <something> on Astra" from the phone's assistant: ask Astra in the chat. */
+    /** "Play <something> on VOID" from the phone's assistant: ask VOID in the chat. */
     private fun handleSearch(intent: Intent?) {
         if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
         val query = intent.getStringExtra(SearchManager.QUERY)?.trim().orEmpty()

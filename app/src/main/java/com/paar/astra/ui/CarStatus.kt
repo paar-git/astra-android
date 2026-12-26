@@ -5,7 +5,7 @@ enum class CarStatus { READY, LISTENING, THINKING, SPEAKING, OFFLINE }
 
 object CarStatuses {
     /**
-     * What Astra is doing right now, most important first. "Offline" only shows while the device
+     * What VOID is doing right now, most important first. "Offline" only shows while the device
      * link is running and can't reach the server (it reconnects by itself).
      */
     fun of(

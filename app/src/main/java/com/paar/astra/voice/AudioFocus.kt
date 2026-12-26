@@ -6,8 +6,8 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 
 /**
- * Transient, duckable audio focus while Astra listens or speaks: music keeps playing quietly
- * and comes back to full volume once she is done.
+ * Transient, duckable audio focus while VOID listens or speaks: music keeps playing quietly
+ * and comes back to full volume once he is done.
  */
 class AudioFocus(context: Context) {
     private val am = context.getSystemService(AudioManager::class.java)

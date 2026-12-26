@@ -33,11 +33,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 
 /**
- * "Astra" in the Android Auto media launcher (officially supported media category).
+ * "VOID" in the Android Auto media launcher (officially supported media category).
  *
- * - Voice search ("play <question> on Astra") arrives as a MediaItem with a search query: the
- *   query is sent to Astra as an assistant run and her spoken reply is the audio that plays.
- * - Browsable root "Talk to Astra" lists an "update" item and her recent replies.
+ * - Voice search ("play <question> on VOID") arrives as a MediaItem with a search query: the
+ *   query is sent to VOID as an assistant run and his spoken reply is the audio that plays.
+ * - Browsable root "Talk to VOID" lists an "update" item and his recent replies.
  * Exported because Android Auto must bind it; [onConnect] only accepts trusted controllers.
  */
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
@@ -47,7 +47,7 @@ class AstraMediaService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        // The car (Android Auto) bound Astra: make sure the device link is up too, so her
+        // The car (Android Auto) bound VOID: make sure the device link is up too, so him
         // messages reach the car and phone actions work without opening the app first.
         val s = graph.settings.current
         if (s.serviceEnabled && graph.api() != null && !com.paar.astra.device.AgentStatus.state.value.running) {
@@ -116,7 +116,7 @@ class AstraMediaService : MediaLibraryService() {
         return ImmutableList.copyOf(items)
     }
 
-    /** Turns a requested item into a playable one with Astra's voice as the audio. */
+    /** Turns a requested item into a playable one with VOID's voice as the audio. */
     private suspend fun resolve(item: MediaItem): MediaItem {
         val query = item.requestMetadata.searchQuery
         return when {
@@ -240,8 +240,8 @@ class AstraMediaService : MediaLibraryService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
-            // "Play Astra" with nothing queued: in the car, ask her for a short update;
-            // elsewhere just replay her latest reply (never starts a run unprompted).
+            // "Play VOID" with nothing queued: in the car, ask him for a short update;
+            // elsewhere just replay his latest reply (never starts a run unprompted).
             val item = if (CarState.inCar.value) {
                 ask(getString(R.string.briefing_prompt))
             } else {
@@ -260,7 +260,7 @@ class AstraMediaService : MediaLibraryService() {
         const val PREFIX_ASK = "ask:"
         const val PREFIX_ANSWER = "answer:"
 
-        /** Android Auto, system UI and Google voice controllers that may browse/control Astra. */
+        /** Android Auto, system UI and Google voice controllers that may browse/control VOID. */
         val TRUSTED_CONTROLLERS = setOf(
             "com.google.android.projection.gearhead",
             "com.android.systemui",

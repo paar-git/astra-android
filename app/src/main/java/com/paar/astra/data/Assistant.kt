@@ -3,7 +3,7 @@ package com.paar.astra.data
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/** Result of asking Astra something and waiting for her answer. */
+/** Result of asking VOID something and waiting for his answer. */
 sealed interface RunOutcome {
     data class Reply(val text: String) : RunOutcome
     data class Failed(val error: String?) : RunOutcome

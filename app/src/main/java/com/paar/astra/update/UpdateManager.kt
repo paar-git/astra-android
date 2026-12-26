@@ -30,7 +30,7 @@ sealed interface UpdatePhase {
     data object Idle : UpdatePhase
     /** [percent] is null until the first bytes arrive. */
     data class Downloading(val percent: Int?) : UpdatePhase
-    /** The owner must allow "Install unknown apps" for Astra; we continue when he comes back. */
+    /** The owner must allow "Install unknown apps" for VOID; we continue when he comes back. */
     data object NeedsPermission : UpdatePhase
     /** The system installer was opened. */
     data object Installing : UpdatePhase
@@ -48,7 +48,7 @@ data class UpdateState(val available: ReleaseManifest? = null, val phase: Update
  * silently: Android always shows its own install confirmation.
  *
  * Android itself rejects an update signed with a different key than the installed app, so a
- * tampered APK can't replace Astra even if it got past the hash check.
+ * tampered APK can't replace VOID even if it got past the hash check.
  */
 class UpdateManager(
     private val app: Context,
@@ -170,7 +170,7 @@ class UpdateManager(
         }
     }
 
-    /** Astra's screen is visible again: continue an install that waited for the permission. */
+    /** VOID's screen is visible again: continue an install that waited for the permission. */
     fun onAppVisible() {
         val file = pendingFile ?: return
         if (_state.value.phase != UpdatePhase.NeedsPermission || !app.packageManager.canRequestPackageInstalls()) return

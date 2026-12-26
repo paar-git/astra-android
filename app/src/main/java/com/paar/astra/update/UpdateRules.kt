@@ -11,7 +11,7 @@ object UpdateRules {
     private val VERSION = Regex("^\\d+\\.\\d+\\.\\d+$")
     private val SHA256 = Regex("^[0-9a-fA-F]{64}$")
 
-    /** Larger than any real Astra APK; protects the head unit's small storage from a bad manifest. */
+    /** Larger than any real VOID APK; protects the head unit's small storage from a bad manifest. */
     const val MAX_APK_BYTES = 200L * 1024 * 1024
 
     /** Only `astra-android-<x.y.z>.apk`: nothing else is ever requested or written. */

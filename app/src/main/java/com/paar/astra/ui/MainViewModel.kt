@@ -68,7 +68,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val settings = g.settings.state
     val agent = AgentStatus.state
     val inCar = CarState.inCar
-    /** A newer Astra on the VPS and the progress of installing it. */
+    /** A newer VOID on the VPS and the progress of installing it. */
     val updates = g.updates.state
 
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
@@ -164,10 +164,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Server speech-to-text is running on what the owner just said. */
     var transcribing by mutableStateOf(false)
         private set
-    /** Astra's latest answer (or error), shown large on the car screen. */
+    /** VOID's latest answer (or error), shown large on the car screen. */
     var lastReply by mutableStateOf<String?>(null)
         private set
-    /** Astra is saying something on her own (the `speak` tool, e.g. asked from WhatsApp). */
+    /** VOID is saying something on his own (the `speak` tool, e.g. asked from WhatsApp). */
     var announcing by mutableStateOf(false)
         private set
     /** The current question was spoken: answer by voice and, in conversation mode, listen again. */
@@ -201,14 +201,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         g.speech.resetVoiceProbe()
         if (g.api() != null) loadHistory()
-        // Music ducks while Astra listens, thinks about a spoken question, or speaks.
+        // Music ducks while VOID listens, thinks about a spoken question, or speaks.
         viewModelScope.launch {
             snapshotFlow { listening || transcribing || speaking || (thinking && voiceTurn) }
                 .distinctUntilChanged()
                 .collect { busy -> if (busy) focus.acquire() else focus.release() }
         }
         viewModelScope.launch { g.announcer.playing.collect { announcing = it } }
-        // What she says through the `speak` tool is her last reply too (car screen and chat).
+        // What he says through the `speak` tool is his last reply too (car screen and chat).
         g.announcer.last.value?.let { lastReply = it.text }
         viewModelScope.launch {
             g.announcer.last.drop(1).filterNotNull().collect { a ->
@@ -278,9 +278,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Shows Astra's line and, if wanted, speaks it. Answers are always spoken; errors and notices
+     * Shows VOID's line and, if wanted, speaks it. Answers are always spoken; errors and notices
      * too when the question was spoken or this is the car (nothing to read while driving). In conversation mode a spoken
-     * question that got a real answer is followed by listening again once she finishes.
+     * question that got a real answer is followed by listening again once he finishes.
      */
     private fun astraSays(text: String, error: Boolean = false, continueConversation: Boolean = false) {
         chat += ChatLine(nextId++, true, text, error)
@@ -416,7 +416,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         transcribing = false
     }
 
-    /** The car screen's one big button: talk, send what was said, or stop Astra. */
+    /** The car screen's one big button: talk, send what was said, or stop VOID. */
     fun carMicTap() {
         when {
             listening -> finishListening()
@@ -575,7 +575,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setConversationMode(on: Boolean) = g.settings.setConversationMode(on)
 
     /**
-     * Called whenever Astra's screen is shown: make sure the device link runs. Starting it again
+     * Called whenever VOID's screen is shown: make sure the device link runs. Starting it again
      * when it already runs just wakes its loops, so it reconnects right away after a deep sleep.
      */
     fun onAppVisible() {

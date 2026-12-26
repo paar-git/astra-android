@@ -77,7 +77,7 @@ jobs:
         run: |
           gh release create "v${VERSION}" "dist/astra-android-${VERSION}.apk" \
             --target "${GITHUB_SHA}" \
-            --title "Astra Android ${VERSION}" \
+            --title "VOID Android ${VERSION}" \
             --notes "Release-signed APK built from ${GITHUB_SHA}. versionCode ${GITHUB_RUN_NUMBER}."
 
       # The car head unit can't read the private GitHub repo: paired Android devices update

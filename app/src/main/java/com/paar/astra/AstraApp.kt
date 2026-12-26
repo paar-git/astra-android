@@ -87,7 +87,7 @@ class AstraApp : Application() {
         lateinit var graph: Graph
             private set
 
-        /** True while any Astra activity is visible. */
+        /** True while any VOID activity is visible. */
         @Volatile var foreground: Boolean = false
             private set
     }

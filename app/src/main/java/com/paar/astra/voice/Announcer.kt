@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
-/** Something Astra said on her own initiative (the `speak` tool), shown as her last reply. */
+/** Something VOID said on his own initiative (the `speak` tool), shown as his last reply. */
 data class Announcement(val id: Long, val text: String)
 
 /**
- * Astra speaking without being asked on this device (the `speak` tool, e.g. the owner asked on
- * WhatsApp to talk to him in the car). Same voice and ducking as the car conversation: her
+ * VOID speaking without being asked on this device (the `speak` tool, e.g. the owner asked on
+ * WhatsApp to talk to him in the car). Same voice and ducking as the car conversation: him
  * server voice (on-device TTS fallback) with transient, duckable audio focus.
  */
 class Announcer(context: Context, private val speech: SpeechSynth) {
@@ -21,7 +21,7 @@ class Announcer(context: Context, private val speech: SpeechSynth) {
     private var nextId = 1L
 
     private val _last = MutableStateFlow<Announcement?>(null)
-    /** The latest announcement; the car screen and chat show it as Astra's last reply. */
+    /** The latest announcement; the car screen and chat show it as VOID's last reply. */
     val last: StateFlow<Announcement?> = _last.asStateFlow()
 
     private val _playing = MutableStateFlow(false)
@@ -32,7 +32,7 @@ class Announcer(context: Context, private val speech: SpeechSynth) {
 
     /**
      * Synthesizes [text] and starts playing it. Returns once playback has started (or null if
-     * nothing could be played); it doesn't wait for her to finish talking.
+     * nothing could be played); it doesn't wait for him to finish talking.
      */
     suspend fun say(text: String): Started? {
         val file = speech.synthesize(text) ?: return null

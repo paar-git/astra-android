@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 
 /**
- * Car head-unit mode: Astra runs standalone on the car's own Android multimedia system
+ * Car head-unit mode: VOID runs standalone on the car's own Android multimedia system
  * (no phone, no Android Auto). Decides the default and the defaults that follow from it.
  */
 object HeadUnit {

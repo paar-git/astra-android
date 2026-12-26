@@ -125,12 +125,12 @@ object NavLinks {
     fun spotifySearch(query: String): String = "spotify:search:" + encode(query)
 }
 
-/** Apps Astra must never close or tap inside. */
+/** Apps VOID must never close or tap inside. */
 object AppGuard {
     private const val SYSTEM_UI = "com.android.systemui"
     private val VEHICLE_HINTS = listOf("hvac", "climate", "aircon", "canbus", "can_bus", "vehicle", "carcontrol", "car.control")
 
-    /** close_app refuses Astra herself, system UI, the Android core and any launcher. */
+    /** close_app refuses VOID himself, system UI, the Android core and any launcher. */
     fun mayClose(pkg: String, ownPackage: String, launchers: Set<String>): Boolean =
         pkg != ownPackage && pkg != "android" && !pkg.startsWith(SYSTEM_UI) && pkg !in launchers
 

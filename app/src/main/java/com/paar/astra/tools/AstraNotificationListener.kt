@@ -58,7 +58,7 @@ class AstraNotificationListener : NotificationListenerService() {
     }
 
     private fun capture(sbn: StatusBarNotification) {
-        // Never expose Astra's own notifications (they may contain her replies or status).
+        // Never expose VOID's own notifications (they may contain his replies or status).
         if (sbn.packageName == packageName) return
         val n = sbn.notification ?: return
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return

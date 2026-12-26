@@ -36,7 +36,7 @@ class MessagingNotificationBuilderTest {
         assertFalse(style.isGroupConversation)
         assertEquals("You", style.user.name)
         assertEquals(2, style.messages.size)
-        assertEquals("Astra", style.messages[1].person?.name)
+        assertEquals("VOID", style.messages[1].person?.name)
         assertEquals("You have a meeting at 10.", style.messages[1].text)
         assertEquals(Notifications.CHANNEL_MESSAGES, n.channelId)
         assertEquals(NotificationCompat.CATEGORY_MESSAGE, n.category)
