@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Astra</string>
-    <string name="astra_name">Astra</string>
+    <string name="app_name">VOID</string>
+    <string name="astra_name">VOID</string>
     <string name="owner_self">You</string>
     <string name="nav_chat">Chat</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Setup -->
-    <string name="setup_title">Connect to Astra</string>
-    <string name="setup_intro">Pair this device (car or phone) with Astra on your server. A 6-digit code will be sent to your WhatsApp.</string>
+    <string name="setup_title">Connect to VOID</string>
+    <string name="setup_intro">Pair this device (car or phone) with VOID on your server. A 6-digit code will be sent to your WhatsApp.</string>
     <string name="setup_server">Server address</string>
     <string name="setup_device_name">Device name</string>
     <string name="setup_send_code">Send code to WhatsApp</string>
@@ -32,23 +32,23 @@
     <string name="err_no_internet">No internet connection to the server. Connect this device to Wi-Fi or a phone hotspot (or check its SIM data), then try again.</string>
     <string name="err_clock_wrong">This device\'s date or time is wrong, so the secure connection fails. Set the correct date and time (turn on automatic date and time), then try again.</string>
     <string name="err_clock_wrong_dates">This device\'s clock is wrong (it shows %1$s, the real time is %2$s), so the secure connection fails. Set the date and time in the system settings (turn on automatic time), then try again.</string>
-    <string name="err_tls_untrusted">This system doesn\'t trust the server\'s security certificate. Update the system if possible, or tell Astra on WhatsApp so it can be fixed.</string>
+    <string name="err_tls_untrusted">This system doesn\'t trust the server\'s security certificate. Update the system if possible, or tell VOID on WhatsApp so it can be fixed.</string>
     <string name="err_http">Server error (%1$d). %2$s</string>
     <string name="err_bad_response">The server sent a response I couldn\'t read.</string>
 
     <!-- Chat -->
-    <string name="chat_hint">Message Astra</string>
+    <string name="chat_hint">Message VOID</string>
     <string name="chat_send">Send</string>
     <string name="chat_hold_to_talk">Hold to talk</string>
     <string name="chat_listening">Listening…</string>
-    <string name="chat_thinking">Astra is thinking…</string>
+    <string name="chat_thinking">VOID is thinking…</string>
     <string name="chat_stop">Stop</string>
     <string name="chat_stop_speaking">Stop speaking</string>
-    <string name="chat_empty">Hi, I\'m Astra. How can I help?</string>
+    <string name="chat_empty">Hi, I\'m VOID. How can I help?</string>
     <string name="chat_history_unavailable">Chat history isn\'t available on the server yet.</string>
     <string name="chat_mic_denied">Voice needs microphone permission.</string>
     <string name="chat_voice_error">I didn\'t catch that. Try again.</string>
-    <string name="banner_stopped">Astra is stopped (emergency stop). She won\'t run phone actions until you resume her in Settings.</string>
+    <string name="banner_stopped">VOID is stopped (emergency stop). He won\'t run phone actions until you resume him in Settings.</string>
     <string name="banner_in_car">In the car: short, voice-first answers.</string>
 
     <string name="reply_empty">(no answer)</string>
@@ -59,29 +59,29 @@
 
     <!-- Notifications -->
     <string name="channel_status">Connection status</string>
-    <string name="channel_messages">Messages from Astra</string>
+    <string name="channel_messages">Messages from VOID</string>
     <string name="channel_actions">Actions to tap</string>
     <string name="channel_alerts">Alerts</string>
-    <string name="status_title">Astra</string>
+    <string name="status_title">VOID</string>
     <string name="status_connecting">Connecting…</string>
-    <string name="status_online">Connected. Astra can use this phone.</string>
+    <string name="status_online">Connected. VOID can use this phone.</string>
     <string name="status_offline">Offline, retrying…</string>
-    <string name="status_stopped">Astra is stopped (emergency stop)</string>
+    <string name="status_stopped">VOID is stopped (emergency stop)</string>
     <string name="status_running_tool">Running %1$s…</string>
-    <string name="repair_title">Pair Astra again</string>
+    <string name="repair_title">Pair VOID again</string>
     <string name="repair_body">This phone\'s access was revoked. Tap to pair again.</string>
-    <string name="tap_to_open_title">Astra wants to open this</string>
+    <string name="tap_to_open_title">VOID wants to open this</string>
     <string name="action_reply">Reply</string>
     <string name="action_mark_read">Mark as read</string>
-    <string name="reply_hint">Reply to Astra</string>
+    <string name="reply_hint">Reply to VOID</string>
 
     <!-- Android Auto media -->
-    <string name="car_talk_to_astra">Talk to Astra</string>
-    <string name="car_briefing_title">Ask Astra for an update</string>
+    <string name="car_talk_to_astra">Talk to VOID</string>
+    <string name="car_briefing_title">Ask VOID for an update</string>
     <string name="car_briefing_subtitle">A short spoken update</string>
     <string name="car_recent_reply">Recent reply</string>
     <string name="car_reply_missing">That reply is no longer available.</string>
-    <string name="car_ask_title">Ask Astra: %1$s</string>
+    <string name="car_ask_title">Ask VOID: %1$s</string>
     <string name="briefing_prompt">Give me a short spoken update: anything new or important for me right now?</string>
 
     <!-- Settings -->
@@ -91,43 +91,43 @@
     <string name="settings_last_sync">Last sync: %1$s</string>
     <string name="settings_never">never</string>
     <string name="settings_endpoint_missing">Some device features aren\'t on the server yet (VPS update pending).</string>
-    <string name="settings_service">Let Astra use this phone</string>
-    <string name="settings_service_desc">Keeps a connection so Astra can control media, navigation and apps.</string>
+    <string name="settings_service">Let VOID use this phone</string>
+    <string name="settings_service_desc">Keeps a connection so VOID can control media, navigation and apps.</string>
     <string name="settings_in_car">Connected to Android Auto</string>
     <string name="settings_autonomy">Autonomy</string>
     <string name="settings_mode">Mode: %1$s</string>
     <string name="mode_standard">Standard</string>
     <string name="mode_full">Full</string>
     <string name="emergency_stop">EMERGENCY STOP</string>
-    <string name="emergency_stop_desc">Stops everything Astra is doing, on every device.</string>
-    <string name="resume_astra">Resume Astra</string>
-    <string name="astra_is_stopped">Astra is stopped.</string>
+    <string name="emergency_stop_desc">Stops everything VOID is doing, on every device.</string>
+    <string name="resume_astra">Resume VOID</string>
+    <string name="astra_is_stopped">VOID is stopped.</string>
     <string name="settings_access">Phone access</string>
     <string name="access_notifications_listener">Notification access</string>
     <string name="access_notifications_listener_desc">Needed for media control (Spotify and others) and, if you opt in, reading notifications.</string>
     <string name="access_overlay">Display over other apps</string>
-    <string name="access_overlay_desc">Lets Astra open navigation and apps directly. Without it she asks you to tap a notification.</string>
+    <string name="access_overlay_desc">Lets VOID open navigation and apps directly. Without it he asks you to tap a notification.</string>
     <string name="access_post_notifications">Notifications</string>
-    <string name="access_post_notifications_desc">Needed for Astra\'s messages and Android Auto.</string>
+    <string name="access_post_notifications_desc">Needed for VOID\'s messages and Android Auto.</string>
     <string name="access_mic">Microphone</string>
     <string name="access_mic_desc">For push-to-talk.</string>
     <string name="access_battery">Battery optimization</string>
-    <string name="access_battery_desc">Exclude Astra so the connection stays up in the background.</string>
-    <string name="access_control">Astra control (Accessibility)</string>
-    <string name="access_control_desc">Lets Astra press buttons and close apps for you. Turn on \"Astra control\" in Accessibility.</string>
+    <string name="access_battery_desc">Exclude VOID so the connection stays up in the background.</string>
+    <string name="access_control">VOID control (Accessibility)</string>
+    <string name="access_control_desc">Lets VOID press buttons and close apps for you. Turn on \"VOID control\" in Accessibility.</string>
     <string name="access_write_settings">Modify system settings</string>
-    <string name="access_write_settings_desc">Lets Astra change the screen brightness.</string>
-    <string name="control_service_label">Astra control</string>
-    <string name="control_service_description">Lets Astra close apps, go home or back, and press buttons on this screen for you when you ask her, for example to start a song in Spotify or confirm a route in Waze. She never touches vehicle controls (driving, climate) and can\'t turn this on by herself.</string>
+    <string name="access_write_settings_desc">Lets VOID change the screen brightness.</string>
+    <string name="control_service_label">VOID control</string>
+    <string name="control_service_description">Lets VOID close apps, go home or back, and press buttons on this screen for you when you ask him, for example to start a song in Spotify or confirm a route in Waze. He never touches vehicle controls (driving, climate) and can\'t turn this on by himself.</string>
     <string name="access_granted">Granted</string>
     <string name="access_grant">Grant</string>
     <string name="settings_toggles">Preferences</string>
     <string name="toggle_boot">Start on boot</string>
     <string name="toggle_boot_desc">Connect automatically after the phone restarts.</string>
-    <string name="toggle_notifications">Let Astra read notifications</string>
-    <string name="toggle_notifications_desc">Off by default. When on, Astra can read recent notifications from other apps (never her own).</string>
+    <string name="toggle_notifications">Let VOID read notifications</string>
+    <string name="toggle_notifications_desc">Off by default. When on, VOID can read recent notifications from other apps (never his own).</string>
     <string name="toggle_spoken">Spoken replies</string>
-    <string name="toggle_spoken_desc">Astra reads her replies aloud in her voice.</string>
+    <string name="toggle_spoken_desc">VOID reads his replies aloud in his voice.</string>
     <string name="settings_accounts">Connected accounts</string>
     <string name="accounts_connect">Connect %1$s</string>
     <string name="accounts_add">Add another %1$s account</string>
@@ -153,14 +153,14 @@
     <string name="device_online">online</string>
     <string name="device_offline">offline</string>
     <string name="this_device">(this phone)</string>
-    <string name="settings_history">What Astra did</string>
+    <string name="settings_history">What VOID did</string>
     <string name="history_empty">Nothing yet.</string>
     <string name="settings_pairing">Pairing</string>
     <string name="pairing_server">Server: %1$s</string>
     <string name="pairing_device">Device: %1$s</string>
     <string name="repair">Pair again</string>
     <string name="unpair">Unpair</string>
-    <string name="unpair_confirm">Unpair this phone? Astra won\'t be able to use it until you pair again.</string>
+    <string name="unpair_confirm">Unpair this phone? VOID won\'t be able to use it until you pair again.</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Unpair</string>
     <string name="refresh">Refresh</string>
@@ -170,14 +170,14 @@
     <!-- Car head unit -->
     <string name="settings_car">Car</string>
     <string name="toggle_car_unit">This is my car\'s multimedia system</string>
-    <string name="toggle_car_unit_desc">Voice-first car screen, server speech recognition, and Astra knows she is in the car.</string>
-    <string name="toggle_open_on_start">Open Astra when the car starts</string>
-    <string name="toggle_open_on_start_desc">Brings Astra\'s screen up after the car\'s system boots or wakes.</string>
-    <string name="car_overlay_needed">To open by herself, allow \"Display over other apps\" under Phone access.</string>
+    <string name="toggle_car_unit_desc">Voice-first car screen, server speech recognition, and VOID knows he is in the car.</string>
+    <string name="toggle_open_on_start">Open VOID when the car starts</string>
+    <string name="toggle_open_on_start_desc">Brings VOID\'s screen up after the car\'s system boots or wakes.</string>
+    <string name="car_overlay_needed">To open by himself, allow \"Display over other apps\" under Phone access.</string>
     <string name="toggle_conversation">Conversation mode</string>
-    <string name="toggle_conversation_desc">After Astra answers a spoken question, she listens again. She stops after 6 seconds of silence.</string>
-    <string name="car_hint">Tap the button and talk to Astra.</string>
-    <string name="car_talk">Talk to Astra</string>
+    <string name="toggle_conversation_desc">After VOID answers a spoken question, he listens again. He stops after 6 seconds of silence.</string>
+    <string name="car_hint">Tap the button and talk to VOID.</string>
+    <string name="car_talk">Talk to VOID</string>
     <string name="car_back">Back</string>
     <string name="car_status_ready">Ready</string>
     <string name="car_status_listening">Listening…</string>
@@ -188,12 +188,12 @@
     <string name="voice_transcribe_unavailable">Voice isn\'t available on the server yet (VPS update pending).</string>
 
     <!-- In-app updates -->
-    <string name="update_available_title">Astra update available (%1$s)</string>
-    <string name="update_available_body">Tap to open Astra and install it.</string>
+    <string name="update_available_title">VOID update available (%1$s)</string>
+    <string name="update_available_body">Tap to open VOID and install it.</string>
     <string name="update_button">Update to %1$s</string>
     <string name="update_downloading_start">Downloading the update…</string>
     <string name="update_downloading">Downloading the update… %1$d%%</string>
-    <string name="update_allow_installs">Allow Astra to install apps, then come back here.</string>
+    <string name="update_allow_installs">Allow VOID to install apps, then come back here.</string>
     <string name="update_installing">Opening the installer…</string>
     <string name="update_failed_download">Couldn\'t download the update. Tap to try again.</string>
     <string name="update_failed_mismatch">The download didn\'t match the published release, so I deleted it. Tap to try again.</string>

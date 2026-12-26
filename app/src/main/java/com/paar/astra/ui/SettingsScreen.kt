@@ -126,7 +126,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 granted = grants.listener,
             ) { context.startActivitySafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
             AccessRow(R.string.access_control, R.string.access_control_desc, granted = grants.control) {
-                // Only opens the system screen: the owner turns "Astra control" on himself.
+                // Only opens the system screen: the owner turns "VOID control" on himself.
                 context.startActivitySafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
             AccessRow(R.string.access_overlay, R.string.access_overlay_desc, granted = grants.overlay) {
@@ -202,7 +202,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        // ---- History: what Astra did ----
+        // ---- History: what VOID did ----
         section(R.string.settings_history) {
             LoadableList(vm.activity, R.string.history_empty) { h ->
                 Column {

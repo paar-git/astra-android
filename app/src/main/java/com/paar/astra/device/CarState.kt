@@ -22,7 +22,7 @@ object CarState {
                 _inCar.value = type == CarConnection.CONNECTION_TYPE_PROJECTION
             }
         } catch (e: RuntimeException) {
-            Log.w("Astra", "Car connection state unavailable")
+            Log.w("VOID", "Car connection state unavailable")
         }
     }
 }

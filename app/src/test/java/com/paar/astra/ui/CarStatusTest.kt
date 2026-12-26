@@ -22,7 +22,7 @@ class CarStatusTest {
         assertEquals(CarStatus.SPEAKING, of(speaking = true))
         assertEquals(CarStatus.OFFLINE, of(online = false))
         assertEquals("link off (owner disabled it): not 'offline'", CarStatus.READY, of(running = false, online = false))
-        assertEquals("what she's doing wins over connectivity", CarStatus.LISTENING, of(listening = true, online = false))
+        assertEquals("what he's doing wins over connectivity", CarStatus.LISTENING, of(listening = true, online = false))
         assertEquals(CarStatus.LISTENING, of(listening = true, speaking = true))
     }
 }

@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Handles Reply and Mark-as-read from the conversation notification (phone shade or Android
  * Auto). Not exported: only our own PendingIntents can start it. A reply becomes an assistant
- * run; Astra's answer is appended to the same conversation so the car reads it aloud.
+ * run; VOID's answer is appended to the same conversation so the car reads it aloud.
  */
 class MessagingActionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

@@ -7,14 +7,14 @@ import com.paar.astra.AstraApp
 import com.paar.astra.graph
 
 /**
- * The broadcasts that make Astra start by herself: a real boot, a "quick boot" and the ignition
+ * The broadcasts that make VOID start by himself: a real boot, a "quick boot" and the ignition
  * (ACC on) signals that Chinese-style head units send when they wake from deep sleep.
  * Only actions on this explicit allowlist are acted on.
  */
 object StartTriggers {
 
     enum class Trigger {
-        /** Boot, quick boot or ignition on: connect, and in car mode bring Astra to the screen. */
+        /** Boot, quick boot or ignition on: connect, and in car mode bring VOID to the screen. */
         START,
         /** The app was updated: reconnect quietly, never pop up the screen. */
         UPDATE,
@@ -80,7 +80,7 @@ object StartTriggers {
             msSinceLastOpen = now - lastOpenAt,
         )
         if (!open) return
-        // The launcher intent behaves like tapping Astra's icon: reuses the task if it exists.
+        // The launcher intent behaves like tapping VOID's icon: reuses the task if it exists.
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         try {

@@ -15,9 +15,9 @@
     <!-- In-app updates from the owner's VPS: hands a verified APK to the system installer,
          which always asks for confirmation (never a silent install). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- close_app: asks Android to stop an app's background processes after Astra sends it home. -->
+    <!-- close_app: asks Android to stop an app's background processes after VOID sends it home. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-    <!-- set_brightness: only after the owner allows "Modify system settings" for Astra. -->
+    <!-- set_brightness: only after the owner allows "Modify system settings" for VOID. -->
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -95,21 +95,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Play ... on Astra" from Google Assistant on the phone: sent to Astra as a question. -->
+            <!-- "Play ... on VOID" from Google Assistant on the phone: sent to VOID as a question. -->
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
-        <!-- The phone as an Astra device: heartbeat, task long-poll, inbox. Internal only. -->
+        <!-- The phone as a VOID device: heartbeat, task long-poll, inbox. Internal only. -->
         <service
             android:name=".device.AgentService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Personal assistant device link: keeps a long-lived connection to the owner's own Astra server so the assistant can run owner-requested phone actions (media, navigation, opening apps) and deliver her messages. Runs only while the owner keeps it enabled; dataSync is unsuitable because the link must stay up for hours and start at boot." />
+                android:value="Personal assistant device link: keeps a long-lived connection to the owner's own VOID server so the assistant can run owner-requested phone actions (media, navigation, opening apps) and deliver his messages. Runs only while the owner keeps it enabled; dataSync is unsuitable because the link must stay up for hours and start at boot." />
         </service>
 
         <!-- Reply / mark-as-read from the conversation notification (also used by Android Auto). -->
@@ -140,8 +140,8 @@
             </intent-filter>
         </service>
 
-        <!-- "Astra control": bound only by the system after the owner turns it on in
-             Settings > Accessibility (Astra never enables it herself). Lets validated tools
+        <!-- "VOID control": bound only by the system after the owner turns it on in
+             Settings > Accessibility (VOID never enables it himself). Lets validated tools
              press buttons, go home/back and close apps on the multimedia system's own UI. -->
         <service
             android:name=".tools.AstraControlService"
@@ -179,7 +179,7 @@
 
         <!-- Car head units: quick boot and ignition (ACC on) wake broadcasts. Vendors send these
              without a permission, so the receiver re-checks an explicit allowlist and can only
-             start Astra (StartTriggers). AgentService also listens at runtime, because Android 8+
+             start VOID (StartTriggers). AgentService also listens at runtime, because Android 8+
              doesn't deliver implicit vendor broadcasts to manifest receivers on every build. -->
         <receiver
             android:name=".device.IgnitionReceiver"

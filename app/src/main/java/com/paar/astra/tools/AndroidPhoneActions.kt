@@ -50,7 +50,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
     }
 
     private val noAccess = ToolResult.failed(
-        "Media control needs notification access on ${device}. The owner must open Astra > Settings > Phone access and allow notification access.",
+        "Media control needs notification access on ${device}. The owner must open VOID > Settings > Phone access and allow notification access.",
     )
 
     override suspend fun mediaControl(action: String): ToolResult {
@@ -161,9 +161,9 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
     }
 
     /**
-     * Spotify without any account link to Astra: (1) Spotify's own "play from search" (it searches
+     * Spotify without any account link to VOID: (1) Spotify's own "play from search" (it searches
      * and starts the best match), verified through its media session; (2) if nothing started and
-     * "Astra control" is on, open spotify:search:<query> and tap the Play button / first song.
+     * "VOID control" is on, open spotify:search:<query> and tap the Play button / first song.
      */
     private suspend fun playSpotify(query: String): ToolResult {
         val label = "Spotify"
@@ -195,7 +195,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
             if (!asked) return launch(searchLink, "$label search: $query")
             return ToolResult.uncertain(
                 "Asked Spotify to play \"$query\" on ${device}, but I couldn't confirm that it started. " +
-                    "Turning on \"Astra control\" (Accessibility) lets me open the search and press play myself.",
+                    "Turning on \"VOID control\" (Accessibility) lets me open the search and press play myself.",
                 buildJsonObject { put("playing", false); put("method", "play_from_search") },
             )
         }
@@ -253,7 +253,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     /**
      * Waze with navigate=yes searches the address and starts the route itself (fastest route is
-     * Waze's default). With "Astra control" on, Astra also presses Waze's own "Go" confirmation.
+     * Waze's default). With "VOID control" on, VOID also presses Waze's own "Go" confirmation.
      */
     private suspend fun navigateWaze(destination: String, where: String): ToolResult {
         val pm = context.packageManager
@@ -270,7 +270,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val control = AstraControlService.instance
             ?: return ToolResult.ok(
                 "Waze opened and was asked to start navigating to $destination$where (fastest route). " +
-                    "I can't see Waze's screen without \"Astra control\", so if it asks to confirm, the owner taps Go.",
+                    "I can't see Waze's screen without \"VOID control\", so if it asks to confirm, the owner taps Go.",
                 buildJsonObject { put("confirmed", false) },
             )
         val tapped = confirmWazeRoute(control, destination)
@@ -340,7 +340,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         return launch(intent, "Open ${match.first}")
     }
 
-    // ---- Astra control (accessibility service): only the multimedia system's own UI ----
+    // ---- VOID control (accessibility service): only the multimedia system's own UI ----
 
     private fun homePackages(): Set<String> {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -351,7 +351,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val control = AstraControlService.instance ?: return ToolExecutor.CONTROL_OFF
         val (label, pkg) = findApp(name).getOrElse { return ToolResult.failed(it.message.orEmpty()) }
         if (!AppGuard.mayClose(pkg, context.packageName, homePackages())) {
-            return ToolResult.failed("I won't close $label: Astra, the launcher and system UI must keep running.")
+            return ToolResult.failed("I won't close $label: VOID, the launcher and system UI must keep running.")
         }
         val steps = ArrayList<String>()
         // Music keeps playing from a foreground service even when the app is "closed": pause it first.
@@ -391,7 +391,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val snap = control.snapshot()
         val app = snap.packageName?.let { AstraNotificationListener.appLabel(context, it) } ?: "the app in front"
         if (!AppGuard.mayTap(snap.packageName)) {
-            return ToolResult.failed("I don't tap inside $app: system UI and vehicle controls are off-limits for Astra.")
+            return ToolResult.failed("I don't tap inside $app: system UI and vehicle controls are off-limits for VOID.")
         }
         if (snap.items.isEmpty()) return ToolResult.failed("I can't read the screen of $app right now (it shows no labels).")
         val i = ScreenMatch.best(text, snap.items)
@@ -431,10 +431,10 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
     override suspend fun setBrightness(level: Int): ToolResult {
         if (!Settings.System.canWrite(context)) {
             val grant = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))
-            val shown = launch(grant, "Allow Astra to modify system settings")
+            val shown = launch(grant, "Allow VOID to modify system settings")
             val how = if (shown.status == ToolResult.SUCCEEDED) "I opened that screen on $device" else "I posted a notification on $device that opens it"
             return ToolResult.failed(
-                "Astra isn't allowed to change the brightness yet. The owner must allow \"Modify system settings\" for Astra ($how), then ask again.",
+                "VOID isn't allowed to change the brightness yet. The owner must allow \"Modify system settings\" for VOID ($how), then ask again.",
             )
         }
         val cr = context.contentResolver
@@ -472,11 +472,11 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         }
         val posted = Notifications.showTapToOpen(context, description, intent)
         val explanation = "Android does not let apps open screens from the background, so ${device} shows a notification \"$description\" that the owner must tap. " +
-            "Granting Astra \"Display over other apps\" lets it open things directly."
+            "Granting VOID \"Display over other apps\" lets it open things directly."
         return if (posted) {
             ToolResult.uncertain(explanation, data)
         } else {
-            ToolResult.failed("Couldn't open it: background starts are blocked and Astra's notifications are disabled on ${device}.")
+            ToolResult.failed("Couldn't open it: background starts are blocked and VOID's notifications are disabled on ${device}.")
         }
     }
 
@@ -504,7 +504,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val started = context.graph.announcer.say(text)
             ?: return ToolResult.failed("Couldn't play the speech on this device (no server voice and no on-device text-to-speech).")
         val where = if (carUnit) "the car's multimedia system" else "the phone"
-        val voice = if (started.serverVoice) "Astra's voice" else "the device's fallback voice"
+        val voice = if (started.serverVoice) "VOID's voice" else "the device's fallback voice"
         return ToolResult.ok(
             "Speaking on $where in $voice.",
             buildJsonObject {
@@ -518,7 +518,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
 
     override suspend fun recentNotifications(limit: Int, app: String?): ToolResult {
         if (!AstraNotificationListener.isGranted(context)) {
-            return ToolResult.failed("Notification access isn't granted on ${device}. The owner must allow it in Astra > Settings > Phone access.")
+            return ToolResult.failed("Notification access isn't granted on ${device}. The owner must allow it in VOID > Settings > Phone access.")
         }
         val items = NotificationCache.recent(limit, app)
         val data = buildJsonObject {
@@ -558,7 +558,7 @@ class AndroidPhoneActions(private val context: Context) : PhoneActions {
         val inCar = DeviceStatus.inCar(context)
         val volume = mediaVolume()
         val message = if (headUnit) {
-            "Astra is running on the car's multimedia system. Network $network, media volume ${volume?.first ?: "unknown"}%."
+            "VOID is running on the car's multimedia system. Network $network, media volume ${volume?.first ?: "unknown"}%."
         } else {
             "Battery ${battery.percent}%${if (battery.charging) " (charging)" else ""}, network $network, ringer $ringer" +
                 if (inCar) ", connected to the car (Android Auto)." else "."

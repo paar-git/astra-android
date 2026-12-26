@@ -9,9 +9,9 @@ import kotlinx.serialization.builtins.ListSerializer
 data class ConvMessage(val text: String, val at: Long, val fromAstra: Boolean)
 
 /**
- * The single "Astra" conversation shown as a MessagingStyle notification (phone shade and
- * Android Auto). Unread messages are cleared by mark-as-read; Astra's recent replies are kept
- * separately for the car media browser ("Talk to Astra").
+ * The single "VOID" conversation shown as a MessagingStyle notification (phone shade and
+ * Android Auto). Unread messages are cleared by mark-as-read; VOID's recent replies are kept
+ * separately for the car media browser ("Talk to VOID").
  */
 class ConversationStore(context: Context) {
     private val prefs = context.getSharedPreferences("astra_conversation", Context.MODE_PRIVATE)

@@ -31,7 +31,7 @@ interface PhoneActions {
     suspend fun recentNotifications(limit: Int, app: String?): ToolResult
     suspend fun phoneStatus(): ToolResult
     suspend fun setVolume(level: Int?, change: String?): ToolResult
-    /** Starts saying [text] in Astra's voice; returns once playback has started. */
+    /** Starts saying [text] in VOID's voice; returns once playback has started. */
     suspend fun speak(text: String): ToolResult
     suspend fun webSearch(query: String): ToolResult
     suspend fun closeApp(name: String): ToolResult
@@ -44,7 +44,7 @@ interface PhoneActions {
 
 class ToolExecutor(
     private val actions: PhoneActions,
-    /** Whether the "Astra control" accessibility service is connected right now. */
+    /** Whether the "VOID control" accessibility service is connected right now. */
     private val controlEnabled: () -> Boolean = { false },
     private val notificationReadingEnabled: () -> Boolean,
 ) {
@@ -73,7 +73,7 @@ class ToolExecutor(
         is ToolCall.OpenUrl -> actions.openUrl(call.url)
         is ToolCall.RecentNotifications ->
             if (!notificationReadingEnabled()) {
-                ToolResult.failed("Notification reading is turned off on the phone. The owner can enable it in Astra's Android settings.")
+                ToolResult.failed("Notification reading is turned off on the phone. The owner can enable it in VOID's Android settings.")
             } else {
                 actions.recentNotifications(call.limit, call.app)
             }
@@ -89,10 +89,10 @@ class ToolExecutor(
     }
 
     companion object {
-        /** The message every Astra-control tool returns while the accessibility service is off. */
+        /** The message every VOID-control tool returns while the accessibility service is off. */
         val CONTROL_OFF = ToolResult.failed(
-            "\"Astra control\" is off on this device. The owner must turn it on in Android Settings > Accessibility > Astra control " +
-                "(or Astra > Settings > Phone access > Astra control). Astra can't turn it on herself.",
+            "\"VOID control\" is off on this device. The owner must turn it on in Android Settings > Accessibility > VOID control " +
+                "(or VOID > Settings > Phone access > VOID control). VOID can't turn it on himself.",
         )
     }
 }

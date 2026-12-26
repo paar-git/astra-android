@@ -2,7 +2,7 @@ package com.paar.astra.tools
 
 import kotlin.math.roundToInt
 
-/** Converts between Astra's 0-100 volume and Android's per-device stream index (0..max). */
+/** Converts between VOID's 0-100 volume and Android's per-device stream index (0..max). */
 object VolumeMath {
     fun toIndex(percent: Int, max: Int): Int {
         if (max <= 0) return 0

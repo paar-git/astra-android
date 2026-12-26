@@ -12,10 +12,10 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * "Astra control": the official, no-root way for Astra to press buttons and close apps on the
+ * "VOID control": the official, no-root way for VOID to press buttons and close apps on the
  * car's multimedia system (or phone). The system binds it only after the owner turns it on in
- * Settings > Accessibility; BIND_ACCESSIBILITY_SERVICE protects it and Astra never enables it
- * herself. It only acts when a validated tool asks (tap_text, close_app, go_home...); it never
+ * Settings > Accessibility; BIND_ACCESSIBILITY_SERVICE protects it and VOID never enables it
+ * himself. It only acts when a validated tool asks (tap_text, close_app, go_home...); it never
  * reads or stores anything on its own.
  */
 class AstraControlService : AccessibilityService() {
@@ -100,7 +100,7 @@ class AstraControlService : AccessibilityService() {
         private const val MAX_DEPTH = 40
         private const val MAX_CLICK_HOPS = 6
 
-        /** The connected service, or null while "Astra control" is off. */
+        /** The connected service, or null while "VOID control" is off. */
         @Volatile var instance: AstraControlService? = null
             private set
 
@@ -110,7 +110,7 @@ class AstraControlService : AccessibilityService() {
 
         fun component(context: Context) = ComponentName(context, AstraControlService::class.java)
 
-        /** Whether the owner turned on "Astra control" in Accessibility settings. */
+        /** Whether the owner turned on "VOID control" in Accessibility settings. */
         fun isEnabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
             val me = component(context)

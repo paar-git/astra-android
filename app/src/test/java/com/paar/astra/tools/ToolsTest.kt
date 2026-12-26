@@ -54,7 +54,7 @@ class ToolCatalogTest {
     fun controlToolSchemas() {
         val specs = ToolCatalog.specs(false, carUnit = true)
         for (name in ToolNames.NEEDS_CONTROL) {
-            assertTrue("$name mentions Astra control", specs.first { it.name == name }.description.contains("Astra control"))
+            assertTrue("$name mentions VOID control", specs.first { it.name == name }.description.contains("VOID control"))
         }
         val tap = specs.first { it.name == "tap_text" }
         assertEquals("text", (tap.inputSchema["required"] as JsonArray).single().jsonPrimitive.content)
@@ -92,7 +92,7 @@ class ToolCatalogTest {
     fun speakAndWebSearchSchemas() {
         val specs = ToolCatalog.specs(false, carUnit = true)
         val speak = specs.first { it.name == "speak" }
-        assertTrue(speak.description.startsWith("Say something out loud on the car's multimedia system (or phone) in Astra's voice"))
+        assertTrue(speak.description.startsWith("Say something out loud on the car's multimedia system (or phone) in VOID's voice"))
         val text = speak.inputSchema["properties"]!!.jsonObject["text"]!!.jsonObject
         assertEquals("1", text["minLength"]!!.jsonPrimitive.content)
         assertEquals("600", text["maxLength"]!!.jsonPrimitive.content)
@@ -326,7 +326,7 @@ class ToolExecutorTest {
         )) {
             val r = off.execute(tool, a)
             assertEquals(tool, ToolResult.FAILED, r.status)
-            assertTrue(tool, r.message.contains("Astra control") && r.message.contains("Accessibility"))
+            assertTrue(tool, r.message.contains("VOID control") && r.message.contains("Accessibility"))
         }
         assertTrue("nothing ran while the service is off", fake.calls.isEmpty())
         // Brightness is governed by "Modify system settings", not by the accessibility service.

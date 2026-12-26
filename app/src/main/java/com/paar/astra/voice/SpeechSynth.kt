@@ -16,7 +16,7 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Turns Astra's text into an audio file: her real voice from `/api/assistant/speech`
+ * Turns VOID's text into an audio file: his real voice from `/api/assistant/speech`
  * (ElevenLabs, MP3), or on-device TextToSpeech when the VPS answers 501/404 or is unreachable.
  * Files live in the app cache and are pruned.
  */
@@ -63,7 +63,7 @@ class SpeechSynth(private val context: Context, private val api: () -> AstraApi?
 
     private suspend fun localTts(text: String): File? = ttsMutex.withLock {
         val engine = engine() ?: return null
-        // Astra answers in Hebrew or English; pick the voice from the text itself.
+        // VOID answers in Hebrew or English; pick the voice from the text itself.
         val locale = if (text.any { it in '֐'..'׿' }) Locale.forLanguageTag("he-IL") else Locale.US
         if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) engine.language = locale
         val file = File(dir, "${UUID.randomUUID()}.wav")
