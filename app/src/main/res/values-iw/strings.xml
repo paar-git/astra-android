@@ -179,6 +179,13 @@
     <string name="toggle_conversation_desc">אחרי ש-VOID עונה על שאלה קולית, הוא מקשיב שוב. הוא מפסיק אחרי 6 שניות של שקט.</string>
     <string name="car_hint">לחץ על הכפתור ודבר עם VOID.</string>
     <string name="car_talk">דבר עם VOID</string>
+
+    <!-- Road check -->
+    <string name="road_check">בדיקת דרך</string>
+    <string name="road_location_denied">בלי הרשאת מיקום אני לא יכול לבדוק את הדרך, אז אני לא יודע מה בהמשך. אפשר לאשר אותה ל-VOID בהגדרות המערכת כשאתה עומד.</string>
+    <string name="road_location_off">המיקום כבוי במכשיר הזה, אז אני לא יודע מה בהמשך. הפעל אותו בהגדרות המערכת כשאתה עומד.</string>
+    <string name="road_no_fix">לא הצלחתי לקבל את המיקום שלך כרגע, אז אני לא יודע מה בהמשך. נסה שוב עוד רגע.</string>
+    <string name="road_failed">לא הצלחתי לבדוק את הדרך, אז אני לא יודע מה בהמשך. %1$s</string>
     <string name="car_back">חזרה</string>
     <string name="car_status_ready">מוכן</string>
     <string name="car_status_listening">מקשיב…</string>

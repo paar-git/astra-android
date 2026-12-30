@@ -178,6 +178,13 @@
     <string name="toggle_conversation_desc">After VOID answers a spoken question, he listens again. He stops after 6 seconds of silence.</string>
     <string name="car_hint">Tap the button and talk to VOID.</string>
     <string name="car_talk">Talk to VOID</string>
+
+    <!-- Road check -->
+    <string name="road_check">Check road</string>
+    <string name="road_location_denied">Without location permission I can\'t check the road, so I can\'t tell what\'s ahead. You can allow it for VOID in the system settings when you\'re stopped.</string>
+    <string name="road_location_off">Location is turned off on this device, so I can\'t tell what\'s ahead. Turn it on in the system settings when you\'re stopped.</string>
+    <string name="road_no_fix">I couldn\'t get your location right now, so I can\'t tell what\'s ahead. Try again in a moment.</string>
+    <string name="road_failed">I couldn\'t check the road, so I can\'t tell what\'s ahead. %1$s</string>
     <string name="car_back">Back</string>
     <string name="car_status_ready">Ready</string>
     <string name="car_status_listening">Listening…</string>

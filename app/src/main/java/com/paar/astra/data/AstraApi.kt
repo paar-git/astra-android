@@ -1,5 +1,7 @@
 package com.paar.astra.data
 
+import com.paar.astra.road.RoadCheckRequest
+import com.paar.astra.road.RoadCheckResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -76,6 +78,10 @@ class AstraApi(
 
     suspend fun chatHistory(limit: Int = 50): ApiResult<ChatHistory> =
         get(url("api/assistant/history").newBuilder().addQueryParameter("limit", limit.toString()).build(), ChatHistory.serializer())
+
+    /** Checks the road once; the request may carry one fresh location, which the server doesn't keep. */
+    suspend fun roadCheck(request: RoadCheckRequest): ApiResult<RoadCheckResponse> =
+        post("api/road-check", request, RoadCheckRequest.serializer(), RoadCheckResponse.serializer())
 
     /** VOID's voice as MP3 bytes. 501/404 = not configured: the caller falls back to on-device TTS. */
     suspend fun speech(text: String): ApiResult<ByteArray> {

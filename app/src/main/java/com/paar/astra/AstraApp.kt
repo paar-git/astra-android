@@ -17,6 +17,8 @@ import com.paar.astra.device.AgentStatus
 import com.paar.astra.device.CarState
 import com.paar.astra.notify.ConversationStore
 import com.paar.astra.notify.Notifications
+import com.paar.astra.road.OneShotLocation
+import com.paar.astra.road.RoadCheck
 import com.paar.astra.update.UpdateManager
 import com.paar.astra.voice.Announcer
 import com.paar.astra.voice.SpeechSynth
@@ -28,6 +30,7 @@ class Graph(val app: Context) {
     val conversation = ConversationStore(app)
     val speech = SpeechSynth(app) { api() }
     val assistant = Assistant { api() }
+    val roadCheck = RoadCheck({ api() }, { OneShotLocation.hasPermission(app) }) { OneShotLocation.take(app) { AstraApp.foreground } }
     val announcer = Announcer(app, speech)
     val updates = UpdateManager(app, { api() })
 
