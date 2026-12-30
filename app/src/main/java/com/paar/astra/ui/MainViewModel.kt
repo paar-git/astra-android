@@ -28,6 +28,9 @@ import com.paar.astra.device.CarState
 import com.paar.astra.graph
 import com.paar.astra.notify.ConvMessage
 import com.paar.astra.notify.Notifications
+import com.paar.astra.road.RoadCheckRequest
+import com.paar.astra.road.RoadOutcome
+import com.paar.astra.road.RoadPhrase
 import com.paar.astra.tools.NotificationCache
 import com.paar.astra.update.UpdateManager
 import com.paar.astra.voice.AudioFocus
@@ -242,6 +245,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun send(text: String = input, spoken: Boolean = false) {
         val clean = text.trim()
         if (clean.isEmpty() || thinking) return
+        RoadPhrase.parse(clean)?.let { checkRoad(clean, it); return }
         input = ""
         chatNotice = null
         voiceTurn = spoken
@@ -274,6 +278,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 RunOutcome.TimedOut -> astraSays(str(R.string.reply_timeout), error = true)
                 is RunOutcome.Error -> astraSays(describe(outcome.failure), error = true)
             }
+        }
+    }
+
+    // ---------------- Road check ----------------
+
+    /** A check waiting for the location permission; the screen shows the system's question while it is set. */
+    var roadPermissionFor by mutableStateOf<RoadCheckRequest?>(null)
+        private set
+
+    /** The "Check road" button. */
+    fun checkRoad() {
+        if (listening || transcribing || thinking) return
+        val hebrew = java.util.Locale.getDefault().language in setOf("iw", "he")
+        checkRoad(str(R.string.road_check), RoadCheckRequest(lang = if (hebrew) "he" else "en"))
+    }
+
+    private fun checkRoad(asked: String, request: RoadCheckRequest) {
+        stopSpeaking()
+        input = ""
+        chatNotice = null
+        chat += ChatLine(nextId++, fromAstra = false, text = asked)
+        runRoadCheck(request)
+    }
+
+    private fun runRoadCheck(request: RoadCheckRequest) {
+        voiceTurn = true // the answer is spoken, also after a tap
+        thinking = true
+        runJob = viewModelScope.launch {
+            val outcome = g.roadCheck.run(request)
+            thinking = false
+            when (outcome) {
+                is RoadOutcome.Answer -> astraSays(outcome.spoken)
+                RoadOutcome.NeedsPermission -> { voiceTurn = false; roadPermissionFor = request }
+                RoadOutcome.LocationOff -> astraSays(str(R.string.road_location_off), error = true)
+                RoadOutcome.NoFix -> astraSays(str(R.string.road_no_fix), error = true)
+                is RoadOutcome.Error -> astraSays(str(R.string.road_failed, describe(outcome.failure)), error = true)
+            }
+        }
+    }
+
+    /** His answer to the system's location question: the check goes on once, or says why it can't. */
+    fun roadPermissionResult(granted: Boolean) {
+        val request = roadPermissionFor ?: return
+        roadPermissionFor = null
+        if (granted) {
+            if (!thinking) runRoadCheck(request)
+        } else {
+            voiceTurn = true
+            astraSays(str(R.string.road_location_denied), error = true)
         }
     }
 

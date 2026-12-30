@@ -17,14 +17,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -89,6 +93,7 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
         linkRunning = agent.running,
         online = agent.online,
     )
+    val canCheckRoad = status == CarStatus.READY || status == CarStatus.OFFLINE
     val onTap = {
         if (status == CarStatus.READY || status == CarStatus.OFFLINE) {
             if (MicCapture.hasPermission(context)) {
@@ -122,6 +127,7 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     StatusLine(status, TextAlign.Start)
                     ReplyText(reply, TextAlign.Start)
+                    RoadButton(enabled = canCheckRoad, onClick = vm::checkRoad)
                 }
             }
         } else {
@@ -133,6 +139,7 @@ fun CarScreen(vm: MainViewModel, onSettings: () -> Unit) {
                 StatusLine(status, TextAlign.Center)
                 MicButton(status, buttonSize, onTap)
                 ReplyText(reply, TextAlign.Center)
+                RoadButton(enabled = canCheckRoad, onClick = vm::checkRoad)
             }
         }
         // A newer VOID on the VPS: one small line, never spoken while driving.
@@ -175,6 +182,19 @@ private fun MicButton(status: CarStatus, size: Dp, onTap: () -> Unit) {
             tint = Color.White,
             modifier = Modifier.size(size * 0.45f),
         )
+    }
+}
+
+/** One tap, one spoken answer about the road ahead. Big enough to hit without looking for it. */
+@Composable
+private fun RoadButton(enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(containerColor = CarBusy, contentColor = CarText),
+        modifier = Modifier.heightIn(min = 76.dp).widthIn(min = 200.dp),
+    ) {
+        Text(stringResource(R.string.road_check), fontSize = 26.sp)
     }
 }
 

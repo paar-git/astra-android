@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paar.astra.R
+import com.paar.astra.road.OneShotLocation
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -92,6 +93,14 @@ private fun AstraRoot(vm: MainViewModel) {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    // Location is asked for only after he asked for a road check that needs it.
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        vm.roadPermissionResult(granted = result.values.any { it })
+    }
+    LaunchedEffect(vm.roadPermissionFor) {
+        if (vm.roadPermissionFor != null) locationPermission.launch(OneShotLocation.PERMISSIONS)
     }
 
     // Car head unit: the voice-first screen is the main screen; settings open on top of it.

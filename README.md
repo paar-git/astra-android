@@ -50,6 +50,7 @@ Sideload with `adb install -r astra-android-*.apk` or open the file on the phone
 | Device link | `AgentService`, foreground service type `specialUse` (justified in the manifest: it must stay up for hours and start at boot, which `dataSync` cannot on Android 15). Heartbeat every 20 s, `POST /api/device/claim` long poll (25 s), `start` / `renew` every 30 s / `complete`, inbox poll every 30 s. Exponential backoff when offline (20 s up to 5 min), woken early when the network returns. |
 | Emergency stop | `claim` returning `blocked:"emergencyStop"` stops task execution and shows "VOID is stopped". Settings has the red emergency stop / resume button (`POST /api/autonomy/stop`). |
 | Phone tools | `media_control`, `now_playing`, `play_music`, `navigate`, `open_app`, `open_url`, `recent_notifications` (opt-in, never VOID's own notifications, returned marked as untrusted), `phone_status`. Arguments are validated strictly (`ToolValidator`) before anything runs. No calls, SMS, or settings changes. |
+| Road check | "Check road" on the car screen, or saying / typing "check the road" ("תבדוק את הדרך"): `POST /api/road-check`, answer spoken. The server is asked first without a location; only if it has a source and needs one is a single fix taken (`OneShotLocation`, platform `LocationManager`, no Google Play services), with permission requested at that moment. The server has no live source of road reports yet and says so. |
 | Owner panel | Status, autonomy mode, connected accounts (`/api/integrations`; connecting new accounts is done from the PC app), devices (`/api/devices`), history (`/api/history`), toggles, re-pair / unpair, version. |
 | Missing endpoints | 404/501 show "not available on the server yet (VPS update pending)" instead of failing. |
 
@@ -112,6 +113,8 @@ Android Auto notification builder (Robolectric).
   rejects non-https URLs.
 - The token never appears in logs, crash messages or results; error messages carry only status
   codes and the server's short `error` text.
+- Location: one fix per road check, only in the foreground and only when asked; no background permission,
+  no location service, never saved or logged on the device.
 - R8 minification and resource shrinking for release; `Log.d/v` stripped.
 - Exported components: the launcher activity, the media service (Android Auto must bind it;
   controllers are allow-listed), the notification listener (protected by
